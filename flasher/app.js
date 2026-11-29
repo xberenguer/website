@@ -8,46 +8,53 @@ import { DeviceConnection } from './serial.js';
 const $ = id => document.getElementById(id);
 const supportsUSB = isSecureContext && !!navigator.serial && !!crypto.subtle;
 let catalog, releaseStatus, device, release, connection, identity, plan, recoveryPlan, inspection, downloadedFiles;
-let busy = false, mutating = false, saved = false, resetOnClose = true;
+let busy = false, mutating = false, saved = false;
+const verifiedPorts = new Map();
 const el = (tag, text, cls) => { const n = document.createElement(tag); if (text !== undefined) n.textContent = text; if (cls) n.className = cls; return n; };
 const link = (text,url) => { const n = el('a',text); n.href = url; if(url.startsWith('#')) n.onclick=async()=>{ if(busy)return false; await disconnectAndClose(); const target=document.querySelector(url); if(target?.tagName==='DETAILS')target.open=true; target?.scrollIntoView(); }; return n; };
 const activity = new ActivityPanel();
 const status = (title,message,level='info') => { $('stage').textContent = title; $('status').textContent = message; activity.log.add(title+(message?' — '+message:''),level); };
+const phaseTitles = {
+  connect:'Connecting', download:'Downloading firmware', check:'Checking firmware',
+  backup:'Creating backup', save:'Saving backup', write:'Installing firmware',
+  restore:'Restoring backup', verify:'Verifying firmware', rollback:'Restoring previous firmware'
+};
 const onEvent = event => {
   activity.event(event);
-  if(event.type==='progress' && $('stage').textContent!==event.label){
-    $('stage').textContent=event.label;
-    $('status').textContent=event.phase==='download'?'Receiving the signed release files.':event.phase==='check'?'Checking the selected firmware and connected device.':'Keep this tab open and the USB cable connected.';
-  }
+  if(event.type!=='progress')return;
+  const title=phaseTitles[event.phase];
+  if(!title||$('stage').textContent===title)return;
+  $('stage').textContent=title;
+  $('status').textContent=event.phase==='connect'?'Choose the USB port if your browser asks.':'Leave the USB cable connected.';
 };
 function lock(value) {
-  busy=value;$('close-dialog').disabled=value;$('model-confirm').disabled=value||!!connection;
-  for(const id of ['connect','prepare','save','install','restore','finish','restore-open','offer-backup'])$(id).disabled=value;
+  busy=value;
+  for(const id of ['close-dialog','install','prepare','save','restore','restore-open','offer-backup'])$(id).disabled=value;
   if(!value){
-    $('connect').disabled=!supportsUSB||!$('model-confirm').checked;
-    $('install').disabled=!connection||!identity||!!recoveryPlan||(inspection?.voxelFlightLayout&&!saved);
-    $('restore').disabled=!connection||!recoveryPlan;
-    $('prepare').disabled=!connection||!!recoveryPlan||!resetOnClose;
+    $('install').disabled=!supportsUSB||!!recoveryPlan||(inspection?.voxelFlightLayout&&!saved);
+    $('restore').disabled=!supportsUSB||!recoveryPlan;
+    $('prepare').disabled=!supportsUSB||!!recoveryPlan;
     $('save').disabled=!plan?.backupCaptured;
   }
-  $('prepare').hidden=!!recoveryPlan;$('save').hidden=!plan?.backupCaptured;
+  $('prepare').hidden=!!recoveryPlan;
+  $('save').hidden=!plan?.backupCaptured;
 }
-function actions(...ids){for(const id of ['connect','install','restore','finish'])$(id).hidden=!ids.includes(id);}
+function actions(...ids){for(const id of ['install','restore'])$(id).hidden=!ids.includes(id);}
+function firmwareAction(){return recoveryPlan?'restore':'install';}
 function backupOffer(){
-  const reason=inspection?.reason;const show=!!reason&&!saved&&!recoveryPlan;
+  const reason=inspection?.reason;const show=(reason==='layout'||reason==='voxel-flight')&&!saved&&!recoveryPlan;
   $('backup-offer').hidden=!show;if(!show)return;
   if(inspection.voxelFlightLayout){
     $('backup-offer-title').textContent=plan?.backupCaptured?'Recovery backup ready':'Voxel Flight layout detected';
     $('backup-offer-message').textContent='The installer replaces only the current app. The partition table and storage stay in place.';
     $('offer-backup').textContent=plan?.backupCaptured?'Save backup':'Create backup';
-    $('backup-offer-hint').textContent='Save a recovery file before flashing.';
+    $('backup-offer-hint').textContent='Save a recovery file before installing.';
     return;
   }
-  const titles={layout:'Storage layout will change',project:'A different project is installed',unknown:'Existing firmware is not recognized'};
-  $('backup-offer-title').textContent=plan?.backupCaptured?'Recovery backup ready':titles[reason];
-  $('backup-offer-message').textContent=plan?.backupCaptured?'Save the recovery file if you want to restore the previous firmware later.':reason==='layout'?'This installation replaces the current partition layout. A backup lets you put the overwritten sectors back.':reason==='project'?'This replaces a different application. A recovery backup lets you return to it.':'A recovery backup lets you put the overwritten sectors back if needed.';
+  $('backup-offer-title').textContent=plan?.backupCaptured?'Recovery backup ready':'Storage layout will change';
+  $('backup-offer-message').textContent='Save a backup if you want to restore the previous firmware and layout.';
   $('offer-backup').textContent=plan?.backupCaptured?'Save backup':'Back up first';
-  $('backup-offer-hint').textContent='Optional — you can continue with Flash firmware.';
+  $('backup-offer-hint').textContent='You can install without saving a backup.';
 }
 function errorMessage(error) {
   return error?.name === 'NotFoundError' ? 'Connection cancelled. No flash was written.' : String(error?.message || error);
@@ -64,18 +71,23 @@ function renderProjects() {
   $('selection-label').textContent=device.name;
   $('projects').replaceChildren(...catalog.releases.filter(r=>r.device === device.id).map(r=>{
     const p=catalog.projects.find(p=>p.id===r.project); const card=el('article',undefined,'project');
-    card.append(el('p',p.category.toUpperCase(),'category'),el('h3',p.name),el('p',r.description),el('p',r.version,'version'));
-    const sync = describeReleaseStatus(releaseStatus,r);
-    card.append(el('p',sync.message,'qualification'));
-    if(sync.releaseUrl)card.append(link('GitHub release ↗',sync.releaseUrl));
-    card.append(link('Source / build notes ↗',r.source));
-    const bottom=el('div',undefined,'project-bottom'); const b=el('button','View & install →'); b.onclick=()=>openInstaller(r); bottom.append(el('span',r.status,'badge'+(r.status==='Preview'?' preview':'')),b); card.append(bottom); return card;
+    card.append(el('h3',p.name),el('p',r.description),el('p',r.version,'version'));
+    const sync=describeReleaseStatus(releaseStatus,r);
+    if(sync.state!=='current')card.append(el('p',sync.state==='blocked'?'Release update blocked':'Latest release unconfirmed','qualification'));
+    const bottom=el('div',undefined,'project-bottom');
+    if(r.status==='Preview')bottom.append(el('span','Preview','badge preview'));
+    const button=el('button','Install…');
+    button.onclick=()=>openInstaller(r);
+    bottom.append(button);
+    card.append(bottom);
+    return card;
   }));
 }
 function openInstaller(r,restore) {
-  r=pinRelease(r); release=r; recoveryPlan=restore||null; device=catalog.devices.find(d=>d.id===r.device); plan=null; saved=false; identity=null; inspection=null;downloadedFiles=null;resetOnClose=true;
+  r=pinRelease(r); release=r; recoveryPlan=restore||null; device=catalog.devices.find(d=>d.id===r.device); plan=null; saved=false; identity=null; inspection=null;downloadedFiles=null;
   $('install-title').textContent=restore?'Restore previous firmware':catalog.projects.find(p=>p.id===r.project).name;
-  $('install-subtitle').textContent=`${device.name} · ${restore?'Recovery backup':r.version}`;
+  const model=device.id==='waveshare175c'?'C model':'K150';
+  $('install-subtitle').textContent=`${device.name} / ${model} · ${restore?'Recovery backup':r.version}`;
   const info=$('release-info');
   info.replaceChildren(el('span',r.status,'badge'+(r.status==='Preview'?' preview':'')),el('p',restore?'Restore your saved sectors to the same device.':r.description));
   info.append(link('Project manual',r.manual),document.createTextNode(' · '),link('Source',r.source));
@@ -85,50 +97,98 @@ function openInstaller(r,restore) {
   }
   info.append(details);
   $('recovery-guide').textContent=r.voxelFlightLayout?'Hold BOOT while powering or resetting, then release BOOT. The installer checks the existing partition layout before writing.':device.recovery;
-  $('model-label').textContent=`My connected device is exactly the ${device.name}${device.id==='waveshare175c'?' (C model)':' / K150'}.`;
-  $('model-confirm').checked=false;$('installer-advanced').open=false;$('backup-offer').hidden=true;
-  $('replace-warning').textContent=restore?'Restoring replaces the current firmware with your saved sectors. Use only your own recovery file.':r.project === 'blackjack'?'Installing restarts the device. Compatible Blackjack updates preserve progress. Replacing another project can overwrite its storage.':'Installing replaces the current project and restarts the device. Save any current seed first.';
+  $('installer-advanced').open=false;
+  $('backup-offer').hidden=true;
+  $('replace-warning').textContent=restore?'Replaces the current firmware with your backup.':r.project==='seeder'?'Replaces the current firmware. Save any active seed first.':'Replaces the firmware on the selected device.';
+  $('install').textContent='Install firmware';
+  $('restore').textContent='Restore backup';
   activity.reset(r,!!restore);
-  actions('connect'); status('Ready to connect','Choose the matching USB port when your browser asks.'); lock(false); $('installer').showModal();
+  actions(firmwareAction());
+  status('Ready',supportsUSB?'Connect your device with a USB data cable.':'Open this page in desktop Chrome or Edge to install over USB.');
+  lock(false);
+  if(!$('installer').open)$('installer').showModal();
 }
-$('model-confirm').onchange=()=>{ if(!busy)$('connect').disabled=!supportsUSB||!$('model-confirm').checked; };
-$('connect').onclick=async()=>{
-  if(busy||!$('model-confirm').checked||!supportsUSB)return;
-  // Keep the chooser inside the user's gesture, before any asynchronous work.
-  const portPromise=navigator.serial.requestPort();lock(true);activity.start('connect','Connecting to device');status('Connecting','Select the device USB port. This does not write flash.');
-  try{
-    const port=await portPromise;connection=new DeviceConnection(onEvent);identity=await connection.connect(port,device);
-    // Recovery must also work with an interrupted/unparseable partition table.
-    if(!recoveryPlan){
-      inspection=await inspectInstallation(connection.loader,release,device,catalog,onEvent);
-      if(device.id==='waveshare175c'&&inspection.reason==='layout'){
-        status('Unsupported partition layout','This release cannot use the app slot on the connected Waveshare. No flash was written.','error');
-        activity.fail();actions('finish');return;
-      }
-      backupOffer();
+async function connectDevice() {
+  activity.start('connect','Connecting to device');
+  status('Connecting','Choose the USB port if your browser asks.');
+  const serial=navigator.serial;
+  const known=verifiedPorts.get(device.id);
+  const ports=known?await serial.getPorts():[];
+  const port=ports.length===1&&ports[0]===known?known:await serial.requestPort();
+  connection=new DeviceConnection(onEvent);
+  identity=await connection.connect(port,device);
+  verifiedPorts.set(device.id,port);
+  if(!recoveryPlan){
+    inspection=await inspectInstallation(connection.loader,release,device,catalog,onEvent);
+    if(device.id==='waveshare175c'&&inspection.reason==='layout'){
+      const error=new Error('This firmware cannot use the connected Waveshare layout. No flash was written.');
+      error.name='UnsupportedLayout';
+      throw error;
     }
-    activity.finish(0,'Device connected');
-    status('Device checked',`${identity.chip} · ${identity.capacity/1048576}MB flash. ${recoveryPlan?'Ready to restore your recovery file.':inspection.voxelFlightLayout?'Save a recovery file to enable Flash firmware.':'Choose Flash firmware. Backup is optional in Advanced.'}`);
-    actions(recoveryPlan?'restore':'install','finish');
-  }catch(e){try{await connection?.close();}catch{}connection=null;identity=null;status('Connection not completed',errorMessage(e),'error');activity.fail();actions('connect');}
-  finally{lock(false);}
-};
+    if(inspection.reason==='project')activity.log.add('The selected release replaces a different application.');
+    if(inspection.reason==='unknown')activity.log.add('Existing application could not be identified.');
+  }
+}
+async function disconnectDevice(reset=false) {
+  try{await connection?.close(reset);}
+  finally{connection=null;identity=null;inspection=null;plan=null;downloadedFiles=null;saved=false;}
+}
+async function finishVerified(title,message,verified,level='success') {
+  status('Restarting device','Keep USB connected until the installer finishes.');
+  try{
+    await disconnectDevice(true);
+    activity.finish(2,verified);
+    status(title,message,level);
+  }catch(error){
+    activity.log.add(String(error),'warning','USB');
+    activity.finish(2,verified);
+    status('Restart needed',verified+'. Press the device’s reset button or reconnect power.','warning');
+  }
+}
+async function stopOperation(error,title,retry) {
+  const connected=!!identity;
+  const cancelled=!connection&&error.name==='NotFoundError';
+  if(!connected)verifiedPorts.delete(device.id);
+  try{await disconnectDevice(connected&&!mutating);}catch(closeError){activity.log.add(String(closeError),'warning','USB');}
+  activity.fail();
+  const unsupported=error.name==='UnsupportedLayout';
+  activity.log.add(cancelled?errorMessage(error):String(error.message||error),'error');
+  status(cancelled?'USB selection cancelled':unsupported?'Unsupported partition layout':title,
+    cancelled?'Click again to select your device.':unsupported?error.message:
+    connected?(mutating?'Reconnect in flashing mode to retry. See the console for details.':'Check the console for details. No flash was written.'):
+    $('recovery-guide').textContent,'error');
+  $(retry).textContent='Try again';
+  $('backup-offer').hidden=true;
+  actions(retry);
+}
 async function prepareInstallation(backup){
   if(plan&&(!backup||plan.backupCaptured))return plan;
-  if(!downloadedFiles)downloadedFiles=await fetchFiles(release,fetch,status,onEvent);
+  if(!downloadedFiles)downloadedFiles=await fetchFiles(release,fetch,(step,file)=>activity.log.add(step+' · '+file,'info','DOWNLOAD'),onEvent);
   plan=await prepare(connection.loader,release,device,identity,downloadedFiles,()=>{},onEvent,{backup});
   requireThat(!inspection||plan.tableSha256===inspection.tableSha256,'Partition table changed since connection. Reconnect before flashing.');
   return plan;
 }
 $('prepare').onclick=async()=>{
-  if(busy||!connection||!identity||recoveryPlan)return;
-  lock(true);$('backup-offer').hidden=true;activity.start('backup','Creating optional recovery backup');$('installer-advanced').open=true;saved=false;
+  if(busy||recoveryPlan||!supportsUSB)return;
+  lock(true);
+  actions();
+  $('backup-offer').hidden=true;
+  $('installer-advanced').open=true;
+  saved=false;
   try{
-    await prepareInstallation(true);activity.finish(0,'Recovery data ready');
-    if(!plan.ranges.length){status('This version is already installed','No changed sectors need a recovery backup.');actions('finish');}
-    else{status('Recovery backup ready',inspection?.voxelFlightLayout?'Save the recovery file to enable Flash firmware.':'Save the recovery file below, or choose Flash firmware.');actions('install','finish');}
+    if(!connection)await connectDevice();
+    activity.start('backup','Creating recovery backup');
+    await prepareInstallation(true);
+    if(!plan.ranges.length){
+      await finishVerified('Already up to date','Device restarted.','Firmware already matches');
+      return;
+    }
+    activity.finish(0,'Recovery data ready');
+    status('Backup ready','Save the file, then install.');
+    $('install').textContent='Install firmware';
+    actions('install');
     backupOffer();
-  }catch(e){plan=null;try{await connection?.close(true);}catch{}connection=null;identity=null;status('Backup stopped',errorMessage(e)+' No flash was written. Reconnect to continue.','error');activity.fail();actions('connect');}
+  }catch(error){await stopOperation(error,'Backup stopped','install');}
   finally{lock(false);}
 };
 $('offer-backup').onclick=()=>{if(busy)return;$('installer-advanced').open=true;(plan?.backupCaptured?$('save'):$('prepare')).click();};
@@ -136,42 +196,67 @@ $('save').onclick=async()=>{
   if(busy||!plan?.backupCaptured||!plan.ranges.length)return;
   const name=`${device.id}-recovery.bflash`;
   const handlePromise=window.showSaveFilePicker?window.showSaveFilePicker({suggestedName:name,types:[{description:'Firmware recovery backup',accept:{'application/octet-stream':['.bflash']}}]}):null;
-  lock(true);activity.start('save','Saving optional recovery backup');
+  lock(true);activity.start('save','Saving recovery backup');
   try{
     const handle=handlePromise?await handlePromise:null;const bytes=await encodeBackup(plan);
     if(handle){const writer=await handle.createWritable();await writer.write(bytes);await writer.close();saved=true;status('Backup saved','The recovery file was saved on your computer.');}
     else{
       const url=URL.createObjectURL(new Blob([bytes],{type:'application/octet-stream'}));const a=link('',url);a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),60000);
       if(inspection?.voxelFlightLayout) saved=window.confirm('Has the recovery file downloaded? Confirm only after saving it to your computer.');
-      status(saved?'Backup saved':'Backup download requested',saved?'You can now flash the selected firmware.':'Keep the recovery file if you want to restore this firmware later.');
+      status(saved?'Backup saved':'Backup download requested',saved?'You can now install the firmware.':'Keep the recovery file if you want to restore this firmware later.');
     }
     activity.finish(0,'Optional backup ready');backupOffer();
-  }catch(e){activity.fail();status(e.name==='AbortError'?'Backup save cancelled':'Backup could not be saved',e.name==='AbortError'?'You can save it again or continue with Flash firmware.':errorMessage(e),'warning');}
+  }catch(e){activity.fail();status(e.name==='AbortError'?'Backup save cancelled':'Backup could not be saved',e.name==='AbortError'?'Click Save recovery file to try again.':errorMessage(e),'warning');}
   finally{lock(false);}
 };
-$('install').onclick=async()=>{
-  if(busy||!connection||!identity||recoveryPlan||(inspection?.voxelFlightLayout&&!saved))return;
-  lock(true);actions();$('backup-offer').hidden=true;activity.start('write','Checking firmware before flashing');
+async function runFirmware(mode) {
+  if(busy||!supportsUSB||(mode==='restore')!==!!recoveryPlan||(inspection?.voxelFlightLayout&&!saved))return;
+  lock(true);
+  actions();
+  $('backup-offer').hidden=true;
   try{
+    if(!connection){
+      await connectDevice();
+      if(inspection?.reason==='layout'||inspection?.voxelFlightLayout){
+        activity.finish(0,'Device connected');
+        status('Device connected','Review the backup option before installing.');
+        $('install').textContent=inspection.voxelFlightLayout?'Install firmware':'Install without backup';
+        actions('install');
+        backupOffer();
+        return;
+      }
+    }
+    if(mode==='restore'){
+      activity.start('restore','Checking recovery backup');
+      mutating=true;
+      await restoreTransaction(connection.loader,recoveryPlan,device,()=>connection.identify(),()=>{},onEvent);
+      await finishVerified('Backup restored','Device restarted and USB disconnected.','Recovery written and verified');
+      return;
+    }
+    activity.start('write','Checking firmware before flashing');
     await prepareInstallation(false);
-    requireThat(!inspection?.voxelFlightLayout||plan.backupCaptured,'Save a recovery file before flashing.');
-    if(!plan.ranges.length){activity.finish(2,'Firmware already matches');status('This version is already installed',`The selected firmware already matches ${release.version}. No flash was written.`);actions('finish');return;}
+    requireThat(!inspection?.voxelFlightLayout||plan.backupCaptured,'Save a recovery file before installing.');
+    if(!plan.ranges.length){
+      await finishVerified('Already up to date','Device restarted and USB disconnected.','Firmware already matches');
+      return;
+    }
     mutating=true;
     const result=await installTransaction(connection.loader,plan,()=>connection.identify(),()=>{},onEvent);
-    if(result.installed){activity.finish(2,'Flash written and verified');status('Installed & verified','All written ranges match. Restart the device, then check its display and buttons.','success');}
-    else{activity.fail();status('Previous firmware restored','The install failed; the optional backup was restored and verified.','warning');}
-    actions('finish');
-  }catch(e){if(mutating)resetOnClose=false;status('Installation stopped',errorMessage(e),'error');activity.fail();actions('finish');}
+    if(result.installed)await finishVerified('Installed & verified','Device restarted and USB disconnected.','Flash written and verified');
+    else await finishVerified('Previous firmware restored','The install failed. Your previous firmware restarted.','Recovery written and verified','warning');
+  }catch(error){await stopOperation(error,mode==='restore'?'Recovery not verified':'Installation stopped',mode);}
   finally{mutating=false;lock(false);}
-};
-$('restore').onclick=async()=>{
-  if(busy||!recoveryPlan||!connection)return;lock(true);mutating=true;actions();activity.start('restore','Checking recovery backup');
-  try{await restoreTransaction(connection.loader,recoveryPlan,device,()=>connection.identify(),()=>{},onEvent);activity.finish(2,'Recovery written and verified');status('Recovery verified','The saved flash sectors match the connected device. Restart and check its display.','success');actions('finish');}
-  catch(e){resetOnClose=false;status('Recovery not verified',errorMessage(e)+' Keep your recovery file and reconnect in flashing mode.','error');activity.fail();actions('finish');}
-  finally{mutating=false;lock(false);}
-};
-async function disconnectAndClose(){if(busy)return;lock(true);try{await connection?.close(resetOnClose);}catch{status('USB disconnected','Reconnect or press reset to restart the device.');}finally{connection=null;identity=null;plan=null;recoveryPlan=null;lock(false);$('installer').close();}}
-$('finish').onclick=disconnectAndClose;$('close-dialog').onclick=disconnectAndClose;
+}
+$('install').onclick=()=>runFirmware('install');
+$('restore').onclick=()=>runFirmware('restore');
+async function disconnectAndClose(){
+  if(busy)return;
+  lock(true);
+  try{await disconnectDevice(true);}
+  catch(error){activity.log.add(String(error),'warning','USB');}
+  finally{recoveryPlan=null;lock(false);$('installer').close();}
+}
+$('close-dialog').onclick=disconnectAndClose;
 $('installer').addEventListener('cancel',e=>{e.preventDefault();if(!busy)disconnectAndClose();});
 $('recovery-open').onclick=$('restore-open').onclick=()=>{if(!busy)$('backup-file').click();};
 $('backup-file').onchange=async()=>{
@@ -179,7 +264,7 @@ $('backup-file').onchange=async()=>{
   try{
     requireThat(file.size<9*1024*1024,'Recovery file is too large.');const recovered=await decodeBackup(new Uint8Array(await file.arrayBuffer()),catalog);
     const archived=[...catalog.releases,...(catalog.recoveryReleases||[])];
-    if(connection){await connection.close(false);connection=null;identity=null;}
+    if(connection)await disconnectDevice(false);
     $('catalog-error').hidden=true;openInstaller(archived.find(r=>r.id===recovered.release&&r.device===recovered.device),recovered);
   }catch(e){$('catalog-error').hidden=false;$('catalog-error').textContent='Recovery file not accepted: '+errorMessage(e)+' No flash was written.';lock(false);}
 };

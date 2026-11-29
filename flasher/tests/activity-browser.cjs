@@ -25,9 +25,34 @@ const {chromium}=require(process.env.FLASHER_PLAYWRIGHT_MODULE||'playwright');
  if(window.__pauseMidWrite){window.__writingPaused=true;await new Promise(r=>window.__continueWrite=()=>{window.__pauseMidWrite=false;r();});}
  await wait(70);this.memory.set(f.data,f.address);options.reportProgress(i,f.data.length,f.data.length);}this.wrote=true;}
  }
- export class DeviceConnection{constructor(onEvent){this.onEvent=onEvent;}async connect(port,device){this.device=device;const project=new URL(location.href).searchParams.get('project');const release=catalog.releases.find(r=>r.project===project&&r.device===device.id);this.loader=new Loader(device,release);this.onEvent({type:'terminal',text:'Synthetic USB fixture — no physical device',newline:true});this.onEvent({type:'terminal',text:'Chip: ESP32-S3',newline:true});return this.identify();}async identify(){return {chip:'ESP32-S3',imageChipId:9,capacity:this.device.flashBytes,mac:'12:34:56:78:9a:bc'};}async close(){}}
+ export class DeviceConnection{
+   constructor(onEvent){this.onEvent=onEvent;}
+   async connect(port,device){
+     this.device=device;
+     const project=new URL(location.href).searchParams.get('project');
+     const release=catalog.releases.find(r=>r.project===project&&r.device===device.id);
+     this.loader=new Loader(device,release);
+     if(window.__alreadyCurrent){
+       for(const f of release.files){
+         const bytes=new Uint8Array(await (await fetch(f.url)).arrayBuffer());
+         for(const part of release.parts.filter(p=>p.file===f.id)){
+           this.loader.memory.set(bytes.subarray(part.sourceOffset,part.sourceOffset+part.length),part.address);
+         }
+       }
+     }
+     this.onEvent({type:'terminal',text:'Synthetic USB fixture — no physical device',newline:true});
+     this.onEvent({type:'terminal',text:'Chip: ESP32-S3',newline:true});
+     return this.identify();
+   }
+   async identify(){return {chip:'ESP32-S3',imageChipId:9,capacity:this.device.flashBytes,mac:'12:34:56:78:9a:bc'};}
+   async close(reset){
+     (window.__disconnects??=[]).push(reset);
+     if(window.__restartFails&&reset)throw Error('Synthetic reset failure');
+   }
+ }
+
  `;
- const types={'.html':'text/html','.js':'text/javascript','.json':'application/json','.css':'text/css','.svg':'image/svg+xml','.png':'image/png','.jpg':'image/jpeg','.webp':'image/webp','.bin':'application/octet-stream'};
+ const types={'.html':'text/html','.js':'text/javascript','.json':'application/json','.css':'text/css','.woff2':'font/woff2','.svg':'image/svg+xml','.png':'image/png','.jpg':'image/jpeg','.webp':'image/webp','.bin':'application/octet-stream'};
  const server=http.createServer(async(req,res)=>{try{let name=new URL(req.url,'http://localhost').pathname;if(name.endsWith('/'))name+='index.html';const file=path.resolve(root,'.'+decodeURIComponent(name));assert(file.startsWith(root+path.sep));let data=name==='/flasher/serial.js'?serial:await fs.readFile(file);
  if(name==='/flasher/catalog.signed.json')data=envelope;
  if(name==='/flasher/signing.js')data=data.toString().replace(/(const TRUSTED_RELEASE_KEY = ')[0-9a-f]{64}/, (_,prefix)=>prefix+fixtureKey);
@@ -39,7 +64,12 @@ const {chromium}=require(process.env.FLASHER_PLAYWRIGHT_MODULE||'playwright');
  try{
   const page=await browser.newPage({viewport:{width:1280,height:940}});const errors=[];page.on('pageerror',e=>errors.push(String(e)));
   await page.addInitScript(()=>{
-   Object.defineProperty(navigator,'serial',{value:{requestPort:async()=>({})}});
+   const port={};
+   window.__portRequests=0;
+   Object.defineProperty(navigator,'serial',{value:{
+     getPorts:async()=>[port],
+     requestPort:async()=>{window.__portRequests++;return port;}
+   }});
    window.showSaveFilePicker=async()=>({createWritable:async()=>({write:async bytes=>{window.__savedBackupBytes=bytes.length;},close:async()=>{}})});
    window.__pauseMidWrite=false;window.__pauseAfterWrite=false;
   });
@@ -49,71 +79,162 @@ const {chromium}=require(process.env.FLASHER_PLAYWRIGHT_MODULE||'playwright');
    const d=catalog.devices.find(d=>d.id===r.device);
    if(!(await page.locator('#install-subtitle').textContent()).includes(d.name)){
     await page.locator('#close-dialog').click();await page.getByRole('button',{name:'Select '+d.name,exact:true}).click();
-    const project=catalog.projects.find(p=>p.id===r.project);await page.locator('#projects .project').filter({has:page.getByRole('heading',{name:project.name,exact:true})}).getByRole('button',{name:'View & install →',exact:true}).click();
+    const project=catalog.projects.find(p=>p.id===r.project);await page.locator('#projects .project').filter({has:page.getByRole('heading',{name:project.name,exact:true})}).getByRole('button',{name:'Install…',exact:true}).click();
    }
    assert.deepEqual((await page.locator('#install-steps li').allTextContents()).map(s=>s.trim().replace(/\s+/g,' ')),['1 Connect','2 Flash','3 Verify']);
    assert.equal(await page.locator('#installer-advanced').getAttribute('open'),null);
   }
-  async function connect(){await page.locator('#model-confirm').check();await page.locator('#connect').click();await page.waitForFunction(()=>document.getElementById('stage').textContent==='Device checked');}
   async function settled(title){await page.waitForFunction(t=>document.getElementById('stage').textContent===t,title,{timeout:90000});}
+  const install=page.locator('#install');
+  const advanced=page.locator('#installer-advanced');
+  const close=page.locator('#close-dialog');
   const blackjack=catalog.releases.find(r=>r.project==='blackjack');
-  for(const r of catalog.releases){
-   await choose(r);if(r.project==='blackjack')await page.evaluate(()=>{window.__pauseMidWrite=true;window.__pauseAfterWrite=true;});
-   await connect();assert.equal(await page.locator('#install').isEnabled(),true);assert.equal(await page.locator('#backup-offer').isHidden(),true);
-   await page.locator('#install').click();
-   if(r.project==='blackjack'){
-    await page.waitForFunction(()=>window.__writingPaused);assert.equal(await page.locator('#progress-value').textContent(),'50%');
-    if(out)await page.screenshot({path:path.join(out,'flasher-optional-simulated-desktop.png')});
-    const download=await Promise.all([page.waitForEvent('download'),page.locator('#download-log').click()]);assert.match(download[0].suggestedFilename(),/activity\.txt$/);
-    await page.evaluate(()=>window.__continueWrite());await page.waitForFunction(()=>window.__awaitingVerification);
-    assert.equal(await page.locator('#stage').textContent(),'Verifying written flash');assert.equal(await page.locator('#progress-value').textContent(),'0%');await page.evaluate(()=>window.__continueVerification());
+  const stopwatch=catalog.releases.find(r=>r.project==='stopwatch');
+  const scenic=catalog.releases.find(r=>r.project==='scenic-flight');
+  for(const r of catalog.releases.filter(r=>r!==scenic)){
+   await choose(r);
+   assert.equal(await install.textContent(),'Install firmware');
+   assert.equal(await install.isEnabled(),true);
+   assert.equal(await page.locator('#backup-offer').isHidden(),true);
+   if(out&&r.project==='phoenix'){
+    await page.screenshot({path:path.join(out,'flasher-one-click-ready.png')});
+    await page.setViewportSize({width:390,height:844});
+    await page.screenshot({path:path.join(out,'flasher-one-click-ready-mobile.png')});
+    await page.setViewportSize({width:1280,height:940});
    }
-   await settled('Installed & verified');await page.waitForFunction(()=>document.getElementById('activity-log').textContent.includes('Recovery backup skipped'));
-   assert.equal(await page.evaluate(()=>window.__savedBackupBytes),undefined);assert.ok(await page.evaluate(()=>window.__readBytes<65536));
-   assert.equal(await page.locator('#installer-advanced').getAttribute('open'),null);
-   if(r.project==='blackjack'){
-    await page.setViewportSize({width:390,height:844});await page.locator('#activity-log').scrollIntoViewIfNeeded();assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
-    if(out)await page.screenshot({path:path.join(out,'flasher-optional-simulated-mobile.png')});await page.setViewportSize({width:1280,height:940});
+   if(r===blackjack)await page.evaluate(()=>{window.__pauseMidWrite=true;window.__pauseAfterWrite=true;});
+   await install.click();
+   if(r===blackjack){
+    await page.waitForFunction(()=>window.__writingPaused);
+    assert.equal(await page.locator('#progress-value').textContent(),'50%');
+    assert.equal(await close.isDisabled(),true);
+    if(out)await page.screenshot({path:path.join(out,'flasher-one-click-writing.png')});
+    const download=await Promise.all([page.waitForEvent('download'),page.locator('#download-log').click()]);
+    assert.match(download[0].suggestedFilename(),/activity\.txt$/);
+    await page.evaluate(()=>window.__continueWrite());
+    await page.waitForFunction(()=>window.__awaitingVerification);
+    assert.equal(await page.locator('#stage').textContent(),'Verifying firmware');
+    assert.equal(await page.locator('#progress-value').textContent(),'0%');
+    assert.equal(await page.evaluate(()=>window.__disconnects),undefined);
+    await page.evaluate(()=>window.__continueVerification());
    }
-   await page.locator('#finish').click();
+   await settled('Installed & verified');
+   assert.deepEqual(await page.evaluate(()=>window.__disconnects),[true]);
+   assert.equal(await page.evaluate(()=>window.__portRequests),1);
+   assert.equal(await page.evaluate(()=>window.__savedBackupBytes),undefined);
+   assert.ok(await page.evaluate(()=>window.__readBytes<65536));
+   assert.deepEqual(await page.locator('#install-steps li').evaluateAll(rows=>rows.map(row=>row.dataset.state)),['done','done','done']);
+   assert.equal(await install.isHidden(),true);
+   assert.equal(await advanced.getAttribute('open'),null);
+   if(r===blackjack){
+    await page.setViewportSize({width:390,height:844});
+    await page.locator('#activity-log').scrollIntoViewIfNeeded();
+    assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+    if(out)await page.screenshot({path:path.join(out,'flasher-one-click-mobile.png')});
+    await page.setViewportSize({width:1280,height:940});
+   }
+   await close.click();
   }
-  // Optional Advanced capture remains useful: local file, verified rollback and restore.
-  await choose(blackjack);await connect();await page.locator('#installer-advanced > summary').click();
-  await page.locator('#prepare').click();await settled('Recovery backup ready');assert.equal(await page.locator('#install').isEnabled(),true);
-  await page.locator('#save').click();await settled('Backup saved');assert(await page.evaluate(()=>window.__savedBackupBytes>3000000));
-  await page.evaluate(()=>{window.showSaveFilePicker=undefined;});
-  const backupDownload=await Promise.all([page.waitForEvent('download'),page.locator('#save').click()]);const backupPath=await backupDownload[0].path();assert.match(backupDownload[0].suggestedFilename(),/recovery\.bflash$/);
-  await page.evaluate(()=>{window.__failInstall=true;});await page.locator('#install').click();await settled('Previous firmware restored');assert.equal(await page.evaluate(()=>window.__writeCalls),2);
-  await page.evaluate(()=>{window.__failInstall=false;window.__damagedTable=true;});await page.locator('#backup-file').setInputFiles(backupPath);await page.waitForFunction(()=>document.getElementById('install-title').textContent==='Restore previous firmware');
-  await connect();assert.equal(await page.locator('#restore').isEnabled(),true);await page.locator('#restore').click();await settled('Recovery verified');await page.locator('#finish').click();
-  // Failed default writes do not invent rollback when none was captured.
-  await choose(blackjack);await connect();await page.evaluate(()=>{window.__failInstall=true;});await page.locator('#install').click();await settled('Installation stopped');
-  assert.match(await page.locator('#status').textContent(),/without a recovery backup/);assert.equal(await page.evaluate(()=>window.__writeCalls),1);assert.equal(await page.locator('#prepare').isDisabled(),true);await page.locator('#finish').click();
-  // A replacement offer is prominent and optional; default migration still works.
-  await choose(blackjack);await page.evaluate(()=>{window.__foreignLayout=true;});await connect();assert.equal(await page.locator('#backup-offer').isVisible(),true);assert.equal(await page.locator('#backup-offer-title').textContent(),'Storage layout will change');assert.equal(await page.locator('#install').isEnabled(),true);
-  if(out)await page.screenshot({path:path.join(out,'flasher-optional-replacement-offer.png')});await page.locator('#install').click();await settled('Installed & verified');assert.equal(await page.evaluate(()=>window.__savedBackupBytes),undefined);await page.locator('#finish').click();
-  const stopwatch=catalog.releases.find(r=>r.project==='stopwatch');await choose(stopwatch);await page.evaluate(()=>{window.__currentProject='seeder';});await connect();assert.equal(await page.locator('#backup-offer-title').textContent(),'A different project is installed');await page.locator('#finish').click();
-  await choose(blackjack);await page.evaluate(()=>{window.__unknownApp=true;});await connect();assert.equal(await page.locator('#backup-offer-title').textContent(),'Existing firmware is not recognized');assert.deepEqual(errors,[]);
-  await page.locator('#finish').click();
-  await choose(waveSeeder);await page.evaluate(()=>{window.__voxelFlightLayout=true;});await connect();
-  assert.equal(await page.locator('#backup-offer-title').textContent(),'Voxel Flight layout detected');
-  assert.equal(await page.locator('#install').isDisabled(),true);
-  await page.locator('#offer-backup').click();await settled('Recovery backup ready');
-  assert.equal(await page.locator('#install').isDisabled(),true);
-  await page.locator('#offer-backup').click();await settled('Backup saved');
-  assert.equal(await page.locator('#install').isEnabled(),true);
-  await page.locator('#install').click();await settled('Installed & verified');
-  assert.deepEqual(await page.evaluate(()=>window.__writeAddresses),[0x10000]);
-  await page.locator('#finish').click();
 
-  await choose(stopwatch);await page.evaluate(()=>{window.__voxelFlightLayout=true;});
-  await page.locator('#model-confirm').check();await page.locator('#connect').click();await settled('Unsupported partition layout');
-  assert.equal(await page.locator('#install').isHidden(),true);
+  // A known port can be reused within this tab. A no-op still restarts and disconnects.
+  await choose(stopwatch);
+  await page.evaluate(()=>{window.__alreadyCurrent=true;});
+  await install.click();
+  await settled('Already up to date');
+  assert.deepEqual(await page.evaluate(()=>window.__disconnects),[true]);
+  assert.equal(await page.evaluate(()=>window.__writeCalls),undefined);
+  await close.click();
+  await page.locator('#projects .project').filter({has:page.getByRole('heading',{name:'Stopwatch',exact:true})}).getByRole('button',{name:'Install…',exact:true}).click();
+  await install.click();
+  await settled('Already up to date');
+  assert.equal(await page.evaluate(()=>window.__portRequests),1);
+  assert.deepEqual(await page.evaluate(()=>window.__disconnects),[true,true]);
+
+  // Advanced can connect and back up before any write, then recover a failed install.
+  await choose(blackjack);
+  await advanced.locator('summary').first().click();
+  await page.locator('#prepare').click();
+  await settled('Backup ready');
+  assert.equal(await page.evaluate(()=>window.__writeCalls),undefined);
+  await page.locator('#save').click();
+  await settled('Backup saved');
+  assert(await page.evaluate(()=>window.__savedBackupBytes>3000000));
+  await page.evaluate(()=>{window.showSaveFilePicker=undefined;});
+  const backupDownload=await Promise.all([page.waitForEvent('download'),page.locator('#save').click()]);
+  const backupPath=await backupDownload[0].path();
+  assert.match(backupDownload[0].suggestedFilename(),/recovery\.bflash$/);
+  await page.evaluate(()=>{window.__failInstall=true;});
+  await install.click();
+  await settled('Previous firmware restored');
+  assert.equal(await page.evaluate(()=>window.__writeCalls),2);
+  assert.deepEqual(await page.evaluate(()=>window.__disconnects),[true]);
+  await page.evaluate(()=>{window.__failInstall=false;window.__damagedTable=true;});
+  await page.locator('#backup-file').setInputFiles(backupPath);
+  await page.waitForFunction(()=>document.getElementById('install-title').textContent==='Restore previous firmware');
+  await page.locator('#restore').click();
+  await settled('Backup restored');
+  assert.deepEqual(await page.evaluate(()=>window.__disconnects),[true,true]);
+
+  // An unverified write releases USB without rebooting into unverified firmware.
+  await choose(blackjack);
+  await page.evaluate(()=>{window.__failInstall=true;});
+  await install.click();
+  await settled('Installation stopped');
+  await page.waitForFunction(()=>document.getElementById('activity-log').textContent.includes('without a recovery backup'));
+  assert.equal(await page.evaluate(()=>window.__writeCalls),1);
+  assert.deepEqual(await page.evaluate(()=>window.__disconnects),[false]);
+  assert.equal(await install.textContent(),'Try again');
+  await page.evaluate(()=>{window.__failInstall=false;window.__restartFails=true;});
+  await install.click();
+  await settled('Restart needed');
+  assert.equal(await page.locator('#progress-value').textContent(),'100%');
+  assert.deepEqual(await page.evaluate(()=>window.__disconnects),[false,true]);
+
+  // Compatible project replacements are one-click. A layout change pauses for a backup offer.
+  await choose(stopwatch);
+  await page.evaluate(()=>{window.__currentProject='seeder';});
+  await install.click();
+  await settled('Installed & verified');
+  await page.waitForFunction(()=>document.getElementById('activity-log').textContent.includes('replaces a different application'));
+  await choose(blackjack);
+  await page.evaluate(()=>{window.__foreignLayout=true;});
+  await install.click();
+  await settled('Device connected');
+  assert.equal(await page.locator('#backup-offer-title').textContent(),'Storage layout will change');
+  assert.equal(await page.evaluate(()=>window.__writeCalls),undefined);
+  assert.equal(await install.textContent(),'Install without backup');
+  await install.click();
+  await settled('Installed & verified');
+  assert.deepEqual(await page.evaluate(()=>window.__disconnects),[true]);
+  assert.equal(await page.evaluate(()=>window.__savedBackupBytes),undefined);
+
+  // The verified alternate layout retains its saved-backup requirement.
+  for(const r of [waveSeeder,scenic].filter(Boolean)){
+   await choose(r);
+   await page.evaluate(()=>{window.__voxelFlightLayout=true;});
+   await install.click();
+   await settled('Device connected');
+   assert.equal(await page.locator('#backup-offer-title').textContent(),'Voxel Flight layout detected');
+   assert.equal(await install.isDisabled(),true);
+   await page.locator('#offer-backup').click();
+   await settled('Backup ready');
+   assert.equal(await install.isDisabled(),true);
+   await page.locator('#offer-backup').click();
+   await settled('Backup saved');
+   await install.click();
+   await settled('Installed & verified');
+   assert.deepEqual(await page.evaluate(()=>window.__writeAddresses),[0x10000]);
+   assert.deepEqual(await page.evaluate(()=>window.__disconnects),[true]);
+  }
+
+  await choose(stopwatch);
+  await page.evaluate(()=>{window.__voxelFlightLayout=true;});
+  await install.click();
+  await settled('Unsupported partition layout');
   assert.equal(await page.locator('#progress-value').textContent(),'Stopped');
-  assert.equal(await page.locator('#progress').isHidden(),true);
   assert.equal(await page.evaluate(()=>window.__writeCalls),undefined);
   assert.doesNotMatch(await page.locator('#activity-log').textContent(),/Downloading firmware/);
   assert.deepEqual(errors,[]);
-  console.log(`PASS actual Chrome: all ${catalog.releases.length} offerings Connect→Flash→Verify without backup/save; <64KiB reads; optional Advanced capture/save/rollback/restore of damaged table; honest fast-path failure; replacement/unknown offers; real callback50%, separate verification, log export and mobile; approved Voxel Flight backup gate and alternate write address. Simulated USB only.`);
+  console.log('PASS actual Chrome: one-click compatible installs, verified restart and disconnect, known port reuse, no-op update, recovery, layout backup gates, failed write and reset handling, progress and log export. Simulated USB only.');
  }finally{await browser.close();await new Promise(r=>server.close(r));}
 })().catch(e=>{console.error(e);process.exitCode=1;});

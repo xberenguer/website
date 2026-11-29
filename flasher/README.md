@@ -21,17 +21,17 @@ Retired/unfinished pocketwatch, StatTrak and roulette builds are excluded. Raspb
 
 ## Use
 
-1. Open the HTTPS page in desktop Chrome, Edge or another Web Serial browser. Use a USB data cable and close serial monitors.
-2. Select the exact device and project. Review the version, qualification, manual and file hashes.
-3. Put the board in flashing mode, confirm its physical model and click Connect. A chip/flash-capacity check alone cannot identify the display model.
-4. Click **Flash firmware**. Signed downloads, storage/range checks, writes and final byte verification run automatically.
-5. Restart and inspect the screen/buttons. For an optional recovery file or to restore one, open **Advanced · backup & restore**. Replacements and unrecognized firmware get a prominent backup offer; it does not block Flash.
+1. Open the flasher in desktop Chrome or Edge and connect one device with a USB data cable.
+2. Select the exact device and project, then click **Install firmware**. Select the port if your browser asks. Use the flashing-mode instructions under **Advanced** if the connection needs help.
+3. Leave the cable connected until the installer verifies the firmware, restarts the device and closes USB. Check the device’s display and controls.
+
+Use **Advanced** to back up the device before installing, restore a recovery file, or view the release details. A detected storage-layout change pauses for a backup offer. The verified Voxel Flight layout requires a saved backup.
 
 Flashing restarts the board. Save any current seed first. Recovery files cover flash sectors, not the seed held in volatile RAM. Private backup bytes and the session device MAC stay local. The server receives normal page/download requests only.
 
 ## Live console and progress
 
-Every project uses the same expanded installation panel: **Connect → Flash → Verify**. Release details and exact files remain available in the expandable disclosure.
+The installer shows **Connect → Flash → Verify** above the progress bar and live console. After verification it restarts the device and closes USB automatically. The result and log stay open.
 
 The console shows real esptool messages plus the operations actually being performed: downloads, SHA-256 checks, partition/range comparison, verified recovery reads, flash writes and final device-side verification. File/range addresses and byte counts are included. Backup reads occur only when you choose Create recovery backup in Advanced. Download bars use bytes actually received; write bars use esptool's compressed-transfer callbacks. Final verification has its own stage: transferring 100% does not finish installation. When an install fails, the failure and any verified automatic recovery stay in the log.
 
@@ -56,7 +56,7 @@ node flasher/tests/activity-browser.cjs
 - Waveshare: require the complete ordered factory map; write only the selected app at `0x200000`, within its 6MB slot. No bootloader, table, NVS, model, storage or OTA-data writes.
 - StickS3: validate the current table before preparation. Split the verified merged file into boot `[0,0x8000)`, table `[0x8000,0x9000)`, OTA `[0xe000,0x10000)` and app `[0x10000,end)` slices. Preserve the release's exact OTA bytes. Skip NVS `[0x9000,0xe000)`. Phoenix additionally installs its asset file at `0x670000`. A different map is explicitly described as project replacement.
 - Skip ranges already matching the selected image. The default path records device-side digests and reads only a final partial sector to preserve its unused tail. It does not capture a full recovery backup. Advanced backup captures and verifies every affected 4KB sector instead. Configure the stub's flash geometry in RAM, read each 64KB range as 128-byte framed packets with cumulative acknowledgments, consume and verify the trailing digest, then verify the full range against the device MD5.
-- Backup and restore are optional under Advanced. A captured backup can be saved as a SHA-256/MD5-checked `.bflash` file. File System Access confirms a completed save; download fallback requests a local download. Neither saving nor acknowledging a file is required to flash.
+- Backup and restore are optional under Advanced. A captured backup can be saved as a SHA-256/MD5-checked `.bflash` file. File System Access confirms a completed save; download fallback requests a local download. The verified Voxel Flight layout is the exception and requires a saved backup.
 - Recheck the same MAC/chip/capacity, old range digests and table hash immediately before writing. All serial commands are sequential. No cancellation during an in-flight flash operation.
 - Verify each written range. With a captured backup, a failed write attempts restoration of all changed sectors and verifies it. Without one, report the failure and ask the user to reconnect in flashing mode and retry; never claim rollback happened. A disconnected device can prevent recovery: retain the file and reconnect the same board. Recovery deliberately does not require a potentially interrupted live partition table to parse. Imported ranges are constrained to the catalog's exact sector ranges.
 - Reset only after verified installation/recovery or a session that did not modify flash. Flash verification is not proof of physical UI behavior, security or entropy quality.
@@ -65,9 +65,9 @@ node flasher/tests/activity-browser.cjs
 
 The default flow needs no backup read, file picker, save confirmation or extra preparation button. It retains board/security checks, signed SHA-256 downloads, partition constraints, same-device/range/table checks and final device MD5 verification. Partial-sector tails and compatible Blackjack journals remain preserved.
 
-After connection, a storage-layout change, recognized different application or unrecognized firmware shows an optional **Back up first** offer. This recommendation uses partition compatibility and application metadata; it does not authenticate the installed firmware or grant any additional write permission. Generic Arduino metadata is associated with a project only when its supported layout identifies one configured application family.
+A storage-layout change pauses for **Back up first**. Compatible layouts install in one step, including application replacements. Open **Advanced** before starting if you want a backup. The log records recognized different applications or unknown firmware. Generic Arduino metadata is associated with a project only when its layout identifies one configured application family.
 
-**Advanced → Create recovery backup → Save recovery file** is available before writing. Capturing the backup also enables best-effort automatic rollback in that tab even if no file is downloaded. **Restore recovery file** is available both in the installer and in the page's Advanced section. Restore can recover an interrupted partition table because it checks saved range authority and device identity without requiring that damaged table to parse.
+**Advanced → Create recovery backup → Save recovery file** connects the device and reads a backup before writing. Capturing the backup also enables best-effort automatic rollback in that tab even if no file is downloaded. **Restore recovery file** is available both in the installer and in the page's Advanced section. Restore can recover an interrupted partition table because it checks saved range authority and device identity without requiring that damaged table to parse.
 
 ## Recovery container
 
