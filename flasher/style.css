@@ -86,8 +86,38 @@ main > .intro { padding-bottom: 50px; }
 
 .device { position: relative; overflow: hidden; padding: 0; text-align: left; }
 .device[aria-pressed="true"] { border-color: var(--accent); }
-.device-image { display: grid; place-items: center; height: clamp(150px, 25vw, 275px); overflow: hidden; background: var(--recessed); }
+.device-image { display: grid; place-items: center; height: clamp(150px, 25vw, 275px); position: relative; overflow: hidden; isolation: isolate; background: var(--panel); }
+/* Blend the blue-black photo matte into the neutral card surface. */
 .device-image svg { display: block; width: 100%; height: 100%; }
+.device-photo { filter: contrast(1.25); mix-blend-mode: lighten; }
+.device-display { position: absolute; inset: 0; visibility: hidden; pointer-events: none; }
+.device-image.photo-ready .device-display { visibility: visible; }
+.device-screen-viewport { position: absolute; top: 0; left: 0; overflow: hidden; background: #070708; transform-origin: 0 0; }
+.device-screen-viewport img { position: absolute; display: block; width: 100%; height: 100%; }
+[data-device="sticks3"] .device-screen-viewport {
+  width: 240px;
+  height: 135px;
+  border-radius: 3px;
+  /* Maps the 240 × 135 display to the four photographed screen corners. */
+  transform: matrix3d(1.400632,.273831,0,-.00006749123,-.587346,1.375181,0,-.00017000224,0,0,1,0,262,255,0,1);
+}
+[data-device="waveshare175c"] .device-screen-viewport {
+  width: 600px;
+  height: 555px;
+  transform: translate(1002px,117px);
+}
+[data-device="waveshare175c"] .device-screen-viewport img { transform: rotate(3.5deg) scale(1.025); }
+.device-image[data-project="scenic-flight"] .screen-art {
+  transform: rotate(3.5deg) scale(1.09);
+}
+[data-device="waveshare175c"] .device-screen-viewport .scenic-eagle {
+  width: 34%;
+  height: auto;
+  left: 33%;
+  top: 40%;
+  image-rendering: pixelated;
+}
+
 .device-text { display: block; padding: 16px 52px 17px 19px; }
 .device strong { display: block; font-size: 17px; font-weight: 560; letter-spacing: -.3px; }
 .device small { display: block; margin-top: 4px; color: var(--muted); font-size: 11px; }
@@ -105,8 +135,12 @@ main > .intro { padding-bottom: 50px; }
 }
 
 .device[aria-pressed="true"] .device-mark { border-color: var(--accent); background: var(--accent); color: var(--ink); }
-.project { display: flex; flex-direction: column; padding: 22px; }
+.project { display: flex; flex-direction: column; padding: 22px; cursor: pointer; }
 .project h3 { margin: 0; font-size: 21px; letter-spacing: -.55px; font-weight: 530; }
+.project-preview { display: flex; width: 100%; min-height: 34px; align-items: center; justify-content: space-between; gap: 8px; padding: 0; border: 0; border-radius: 4px; text-align: left; letter-spacing: inherit; }
+.project-preview span { color: var(--quiet); font-size: 11px; letter-spacing: normal; }
+.project-preview:hover:enabled { background: transparent; text-decoration: underline; text-underline-offset: 4px; }
+.project:has(.project-preview[aria-pressed="true"]) { border-color: #888; }
 .project p { margin: 5px 0; color: var(--muted); font-size: 13px; }
 .project .version, .project .qualification { font-size: 11px; color: var(--quiet); }
 .project .project-bottom { display: flex; align-items: center; gap: 12px; margin-top: auto; padding-top: 13px; }

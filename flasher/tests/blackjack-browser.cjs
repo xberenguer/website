@@ -51,7 +51,7 @@ const {chromium}=require(process.env.FLASHER_PLAYWRIGHT_MODULE||'playwright');
   if(process.env.BROWSER_TEST_OUTPUT){await fs.mkdir(process.env.BROWSER_TEST_OUTPUT,{recursive:true});await page.screenshot({path:path.join(process.env.BROWSER_TEST_OUTPUT,'blackjack-installer.png'),fullPage:true});}
   await page.locator('#close-dialog').click();
   await page.getByRole('button',{name:'Select Waveshare AMOLED 1.75C'}).click();
-  assert.equal(await page.locator('#projects').getByText('Blackjack Trainer',{exact:true}).count(),1);
+  assert.equal(await page.locator('#projects').getByRole('button',{name:'Blackjack Trainer',exact:true}).count(),1);
   await page.locator('#projects article').filter({hasText:'Blackjack Trainer'}).getByRole('button',{name:'Install'}).click();
   assert.match(await page.locator('#install-subtitle').textContent(),/Waveshare.*99.0.0/);
   assert.match(await page.locator('#release-info').textContent(),/blackjack-waveshare175c-99.0.0-app.bin/);
@@ -62,7 +62,7 @@ const {chromium}=require(process.env.FLASHER_PLAYWRIGHT_MODULE||'playwright');
   if(process.env.BROWSER_TEST_OUTPUT)await page.screenshot({path:path.join(process.env.BROWSER_TEST_OUTPUT,'blackjack-round-installer.png'),fullPage:true});
   await page.locator('#close-dialog').click();
   await page.getByRole('button',{name:/Select M5Stack StickS3/}).click();
-  assert.equal(await page.locator('#projects').getByText('Blackjack Trainer',{exact:true}).count(),1);
+  assert.equal(await page.locator('#projects').getByRole('button',{name:'Blackjack Trainer',exact:true}).count(),1);
   assert.deepEqual(errors,[]);
   console.log('PASS actual Chrome: ephemeral signed synthetic Blackjack card, deep link, Preview/manual/files, board filtering, single install action and cancelled fake USB chooser. No device accessed.');
  }finally{await browser.close();await new Promise(resolve=>server.close(resolve));}
