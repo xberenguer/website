@@ -7,7 +7,7 @@
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2032%2032%22%3E%3Crect%20width%3D%2232%22%20height%3D%2232%22%20rx%3D%228%22%20fill%3D%22%23050505%22%2F%3E%3Ccircle%20cx%3D%2216%22%20cy%3D%2216%22%20r%3D%227%22%20fill%3D%22%23f9f9f9%22%2F%3E%3C%2Fsvg%3E">
   <link rel="preload" href="images/devices.png" as="image">
   <link rel="preload" href="InterVariable.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="style.css?v=20261129.8"><link rel="stylesheet" href="project-preview.css?v=20261129.8"><link rel="canonical" href="https://xn--sg8hhb.ws/flasher/">
+  <link rel="stylesheet" href="style.css?v=20261129.9"><link rel="stylesheet" href="project-preview.css?v=20261129.9"><link rel="canonical" href="https://xn--sg8hhb.ws/flasher/">
 </head>
 <body>
 <header><a class="home" href="/">berenguer<span> / flasher</span></a><nav aria-label="Resources"><a href="#help">How it works</a><a href="https://github.com/xberenguer/website/tree/main/flasher">Source ↗</a></nav></header>
@@ -15,7 +15,7 @@
   <section class="intro"><h1>Firmware flasher</h1><p class="lead">Choose your device and install over USB.</p><p id="signature-status" class="local-note" role="status">Checking the release signature…</p></section>
   <div id="unsupported" class="notice" hidden>To install over USB, open this page in desktop Chrome, Edge or another browser with Web Serial. You can still browse the manuals and download firmware here.</div>
   <section aria-labelledby="device-heading"><div class="section-top"><div><h2 id="device-heading">Choose your device</h2></div><a class="text-button" href="#advanced-tools">Advanced ↗</a></div><div id="devices" class="devices"></div></section>
-  <section aria-labelledby="project-heading" id="project-section"><div class="section-top"><div><h2 id="project-heading">Available for your device</h2></div><span id="selection-label" class="muted"></span></div><div id="projects" class="projects"><p class="muted">Select a device above to see its builds.</p></div></section>
+  <section aria-labelledby="project-heading" id="project-section"><div class="section-top"><div><h2 id="project-heading">Available for your device</h2></div><span id="selection-label" class="muted"></span></div><p id="release-check-status" class="local-note" hidden>Showing verified releases. The latest GitHub update check is unavailable.</p><p id="preview-status" class="sr-only" role="status"></p><div id="projects" class="projects"><p class="muted">Select a device above to see its builds.</p></div></section>
   <section aria-labelledby="other-heading"><div class="section-top"><div><h2 id="other-heading">More projects</h2></div><span class="muted">SD images & hardware</span></div><div id="other-projects" class="other-projects"></div></section>
   <section id="help" class="help"><h2>How to flash your device</h2><div class="help-grid"><article><b>1. Use a data cable</b><p>Connect one supported device. Close serial monitors and other flash tools, then follow the recovery-button instructions shown for your model.</p></article><article><b>2. Connect and flash</b><p>Select your device and project, then click Install firmware. Choose the USB port if your browser asks.</p></article><article><b>3. Install and check</b><p>Keep USB connected until the device restarts. The installer verifies the written firmware before it disconnects.</p></article></div>
     <details><summary>What gets replaced?</summary><p>Installing restarts your device and replaces its current application. Save any seed you need first: a flash backup does not preserve a seed held in RAM.</p><p>StickS3 project replacement installs bounded bootloader, partition-table, startup-metadata and application slices, plus game assets when needed. The NVS region is skipped; application state is not guaranteed to transfer between projects. Compatible Blackjack updates write only the application and preserve both journals; a layout migration initializes only newly claimed journal regions and offers an optional recovery backup. Recovery files may contain private session data. <a href="BLACKJACK.md">Blackjack update contract</a>. Waveshare writes only the application using a layout approved for the selected release. The Voxel Flight layout requires a saved recovery backup before installation. Whole-chip erase is never used.</p></details>
@@ -62,5 +62,5 @@
   </div>
 </dialog>
 <input id="backup-file" type="file" accept=".bflash,application/octet-stream" hidden>
-<script type="module" src="app.js?v=20261129.8"></script>
+<script type="module" src="app.js?v=20261129.9"></script>
 </body></html>

@@ -71,6 +71,7 @@ h1 { margin: 0 0 14px; font-size: clamp(43px, 7vw, 84px); line-height: 1.05; let
 h2 { margin: 0; font-size: clamp(23px, 3vw, 32px); line-height: 1.2; letter-spacing: -.038em; font-weight: 520; }
 .lead { margin: 0; color: var(--muted); font-size: clamp(15px, 2.2vw, 18px); }
 .local-note { margin: 12px 0 0; color: var(--quiet); font-size: 12px; }
+#release-check-status { margin: 0 0 16px; }
 
 main > section { padding-bottom: 48px; }
 main > .intro { padding-bottom: 50px; }
@@ -122,9 +123,11 @@ main > .intro { padding-bottom: 50px; }
 .project .version, .project .qualification { font-size: 11px; color: var(--quiet); }
 .project .project-bottom { display: flex; align-items: center; gap: 12px; margin-top: auto; padding-top: 13px; }
 .project-bottom .project-install { position: relative; margin-left: auto; min-width: 94px; }
-.project-preview { padding-inline: 0; border-color: transparent; color: var(--muted); font-size: 13px; }
-.project-preview::after { content: ""; position: absolute; inset: 0; border-radius: 22px; }
-.project-preview:is(:hover, :focus-visible):enabled { background: transparent; border-color: transparent; outline: none; color: var(--text); text-decoration: underline; text-underline-offset: 4px; }
+.project-preview { position: absolute; inset: 0; width: 100%; padding: 0; border: 0; border-radius: inherit; background: transparent; }
+.project-preview:is(:hover, :focus-visible):enabled { background: transparent; border: 0; outline: none; }
+.project-repository { position: relative; color: var(--muted); font-size: 13px; text-decoration: none; }
+.project-repository:hover { color: var(--text); text-decoration: underline; }
+.sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .badge { display: inline-block; padding: 3px 9px; border: 1px solid #575757; border-radius: 999px; color: #ddd; font-size: 11px; white-space: nowrap; }
 
 .other-projects { border-top: 1px solid var(--line); }

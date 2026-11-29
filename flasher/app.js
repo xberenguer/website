@@ -4,11 +4,12 @@ import { loadSignedCatalog, RELEASE_KEY_FINGERPRINT } from './signing.js';
 import { fetchReleaseStatus, describeReleaseStatus, pinRelease } from './release-status.js';
 import { fetchFiles, inspectInstallation, prepare, encodeBackup, decodeBackup, installTransaction, restoreTransaction, requireThat } from './core.js';
 import { DeviceConnection } from './serial.js';
-import { hasProjectPreview, renderProjectPreview } from './project-preview.js?v=20261129.8';
+import { hasProjectPreview, renderProjectPreview } from './project-preview.js?v=20261129.9';
+import { manualProjects, projectRepository } from './project-directory.js?v=20261129.9';
 
 const $ = id => document.getElementById(id);
 const supportsUSB = isSecureContext && !!navigator.serial && !!crypto.subtle;
-let catalog, releaseStatus, device, release, connection, identity, plan, recoveryPlan, inspection, downloadedFiles;
+let catalog, releaseStatus, selectedDevice, device, release, connection, identity, plan, recoveryPlan, inspection, downloadedFiles;
 let busy = false, mutating = false, saved = false;
 const verifiedPorts = new Map();
 const previewProjects = new Map();
@@ -67,68 +68,122 @@ function errorMessage(error) {
 }
 function renderDevices() {
   $('devices').replaceChildren(...catalog.devices.map(d => {
-    const b = el('button',undefined,'device'); b.type = 'button'; b.setAttribute('aria-pressed',String(device?.id === d.id)); b.setAttribute('aria-label',`Select ${d.name}`);
+    const b = el('button',undefined,'device'); b.type = 'button'; b.dataset.device=d.id; b.setAttribute('aria-pressed',String(selectedDevice?.id === d.id)); b.setAttribute('aria-label',`Select ${d.name}`);
     const frame = el('span',undefined,'device-image');
     frame.dataset.device=d.id;
-    const selected=catalog.releases.find(r=>r.device===d.id&&r.project===(previewProjects.get(d.id)||'seeder'));
+    const available=catalog.releases.filter(r=>r.device===d.id&&hasProjectPreview(r));
+    const selected=available.find(r=>r.project===previewProjects.get(d.id))||available.find(r=>r.project==='seeder')||available[0];
+    if(selected)previewProjects.set(d.id,selected.project);
     frame.append(renderProjectPreview(d,selected));
     const text = el('span',undefined,'device-text'); text.append(el('strong',d.name),el('small',d.model)); b.append(frame,text,el('span','✓','device-mark'));
-    b.onclick=()=>{ device=d; renderDevices(); renderProjects(); }; return b;
+    b.onclick=()=>{
+      selectedDevice=d;
+      $('catalog-error').hidden=true;
+      for(const card of $('devices').querySelectorAll('.device')){
+        card.setAttribute('aria-pressed',String(card.dataset.device===d.id));
+      }
+      renderProjects();
+    };
+    return b;
   }));
 }
 function renderProjects() {
-  $('selection-label').textContent=device.name;
-  const cards=catalog.releases.filter(r=>r.device === device.id).map(r=>{
+  if(!selectedDevice){
+    $('selection-label').textContent='';
+    $('release-check-status').hidden=true;
+    $('projects').replaceChildren(el('p','Select a device above to see its builds.','muted'));
+    return;
+  }
+  $('selection-label').textContent=selectedDevice.name;
+  const cards=catalog.releases.filter(r=>r.device === selectedDevice.id).map(r=>{
     const p=catalog.projects.find(p=>p.id===r.project); const card=el('article',undefined,'project');
+    card.dataset.project=r.project;
     card.append(el('h3',p.name),el('p',r.description),el('p',r.version,'version'));
-    const sync=describeReleaseStatus(releaseStatus,r);
-    if(sync.state!=='current')card.append(el('p',sync.state==='blocked'?'Release update blocked':'Latest release unconfirmed','qualification'));
+    card.dataset.release=r.id;
+    const qualification=el('p',undefined,'qualification');
+    qualification.hidden=true;
+    card.append(qualification);
     const bottom=el('div',undefined,'project-bottom');
     if(hasProjectPreview(r)){
       card.classList.add('project-has-preview');
-      const preview=el('button','View screen','project-preview');
+      const preview=el('button',undefined,'project-preview');
       preview.type='button';
       preview.dataset.project=r.project;
+      preview.dataset.action='preview';
       preview.setAttribute('aria-label',`View screen for ${p.name}`);
       preview.setAttribute('aria-pressed',String((previewProjects.get(r.device)||'seeder')===r.project));
-      preview.onclick=()=>previewProject(r);
+      preview.onclick=event=>previewProject(r,event.detail>0);
       bottom.append(preview);
+    }
+    const repositoryUrl=projectRepository(r,p);
+    if(repositoryUrl){
+      const repository=link('View on GitHub',repositoryUrl);
+      repository.className='project-repository';
+      repository.dataset.action='repository';
+      bottom.append(repository);
     }
     const button=el('button','Install…');
     button.type='button';
     button.className='project-install';
+    button.dataset.action='install';
     button.setAttribute('aria-haspopup','dialog');
     button.onclick=()=>openInstaller(r);
     bottom.append(button);
     card.append(bottom);
     return card;
   });
-  if(device.id==='waveshare175c'){
-    const project=link('','https://github.com/xberenguer/wanted-dead-or-a-wild');
+  for(const entry of manualProjects.filter(p=>p.devices.includes(selectedDevice.id))){
+    const project=link('',entry.url);
     project.className='project project-reference';
-    project.append(el('h3','Wanted Dead or a Wild'),el('p','Offline slot simulator for the round Waveshare.'));
+    project.dataset.project=entry.id;
+    project.dataset.action='repository';
+    project.append(el('h3',entry.name),el('p',entry.description));
     const bottom=el('div',undefined,'project-bottom');
-    bottom.append(el('span','View on GitHub ↗','project-reference-link'));
+    bottom.append(el('span','View on GitHub','project-reference-link'));
     project.append(bottom);
     cards.push(project);
   }
+  if(!cards.length)cards.push(el('p','No browser installs are available for this device yet.','muted'));
   $('projects').replaceChildren(...cards);
+  refreshProjectStatus();
 }
-function previewProject(entry) {
+function refreshProjectStatus() {
+  let unavailable=false;
+  for(const card of $('projects').querySelectorAll('[data-release]')){
+    const entry=catalog.releases.find(r=>r.id===card.dataset.release);
+    const state=describeReleaseStatus(releaseStatus,entry).state;
+    const qualification=card.querySelector('.qualification');
+    qualification.textContent=state==='blocked'?'Release update blocked':'';
+    qualification.hidden=state!=='blocked';
+    unavailable ||= state==='unavailable';
+  }
+  $('release-check-status').hidden=!unavailable;
+}
+function previewProject(entry,reveal) {
   const board=catalog.devices.find(d=>d.id===entry.device);
-  const frame=$('devices').querySelector(`[data-device="${board.id}"]`);
+  const frame=$('devices').querySelector(`.device-image[data-device="${board.id}"]`);
   previewProjects.set(board.id,entry.project);
   frame.replaceChildren(renderProjectPreview(board,entry));
   for(const button of $('projects').querySelectorAll('.project-preview')){
     button.setAttribute('aria-pressed',String(button.dataset.project===entry.project));
   }
+  $('preview-status').textContent=`Showing ${catalog.projects.find(p=>p.id===entry.project).name} on ${board.name}.`;
   const bounds=frame.getBoundingClientRect();
-  if(bounds.top<0||bounds.bottom>innerHeight){
+  if(reveal&&(bounds.top<0||bounds.bottom>innerHeight)){
     frame.closest('.device').scrollIntoView({
       block:'nearest',behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'
     });
   }
 }
+$('devices').addEventListener('preview-unavailable',event=>{
+  const {device:board,project}=event.detail;
+  if(previewProjects.get(board)!==project)return;
+  previewProjects.delete(board);
+  if(selectedDevice?.id===board){
+    for(const button of $('projects').querySelectorAll('.project-preview'))button.setAttribute('aria-pressed','false');
+  }
+  $('preview-status').textContent='Screen preview unavailable. Showing the device photo.';
+});
 function panelOpen() {
   return $('installer').open;
 }
@@ -327,27 +382,66 @@ async function refreshCatalog() {
     const [next,nextStatus]=await Promise.all([loadSignedCatalog(),fetchReleaseStatus()]);
     // Keep a panel's release and the opener that receives focus on close stable.
     if(busy||connection||panelOpen())return;
-    const selected=device?.id;
+    const selected=selectedDevice?.id;
+    const changed=JSON.stringify(next)!==JSON.stringify(catalog);
+    const focused=document.activeElement;
+    const focusDevice=focused?.closest('.device')?.dataset.device;
+    const focusProject=focused?.closest('.project')?.dataset.project;
+    const focusAction=focused?.dataset.action;
     catalog=next;releaseStatus=nextStatus;
-    device=catalog.devices.find(d=>d.id===selected);
-    $('catalog-error').hidden=true;renderPhoenixNotes(catalog);renderDevices();
-    if(device)renderProjects();
+    selectedDevice=catalog.devices.find(d=>d.id===selected);
+    $('catalog-error').hidden=true;
+    renderPhoenixNotes(catalog);
+    if(changed){
+      renderDevices();
+      renderProjects();
+      let replacement;
+      if(focusDevice){
+        replacement=$('devices').querySelector(`.device[data-device="${CSS.escape(focusDevice)}"]`);
+      }else if(focusProject&&focusAction){
+        const card=$('projects').querySelector(`[data-project="${CSS.escape(focusProject)}"]`);
+        replacement=card?.dataset.action===focusAction?card:card?.querySelector(`[data-action="${CSS.escape(focusAction)}"]`);
+      }
+      replacement?.focus({preventScroll:true});
+    }else if(selectedDevice){
+      refreshProjectStatus();
+    }
   } catch(e) {
     if(busy||connection||panelOpen())return;
     releaseStatus=null;
     $('catalog-error').hidden=false;
     $('catalog-error').textContent='Release refresh failed. Showing previously verified versions; latest release not confirmed. '+errorMessage(e);
-    if(device)renderProjects();
+    if(selectedDevice)refreshProjectStatus();
   } finally {refreshing=false;}
 }
 setInterval(refreshCatalog,5*60000);
 // Recompute the age label even if a sync service has stopped producing updates.
-setInterval(()=>{if(device&&!busy&&!connection&&!panelOpen())renderProjects();},60000);
+setInterval(()=>{if(selectedDevice&&!busy&&!connection&&!panelOpen())refreshProjectStatus();},60000);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)refreshCatalog();});
 try{[catalog,releaseStatus]=await Promise.all([loadSignedCatalog(),fetchReleaseStatus()]); $('signature-status').textContent='Release catalog signature verified · Ed25519'; $('signature-fingerprint').textContent=RELEASE_KEY_FINGERPRINT; renderPhoenixNotes(catalog); renderDevices();
   $('other-projects').replaceChildren(...catalog.otherProjects.map(p=>{const a=link('',projectHomeLinks.get(p.name)||p.url);a.append(el('strong',p.name),el('span','↗'),el('small',p.detail));return a;}));
   $('unsupported').hidden=supportsUSB;
-  const project=new URL(location.href).searchParams.get('project');
-  const initial=catalog.releases.find(r=>r.project===project);
-  if(initial){device=catalog.devices.find(d=>d.id===initial.device);renderDevices();renderProjects();openInstaller(initial);}
-}catch(e){$('signature-status').textContent='Release signature not verified — installation unavailable';$('catalog-error').hidden=false;$('catalog-error').textContent=errorMessage(e);}
+  const parameters=new URL(location.href).searchParams;
+  const project=parameters.get('project');
+  const board=parameters.get('device');
+  const matches=catalog.releases.filter(r=>r.project===project&&(!board||r.device===board));
+  if(project){
+    for(const entry of matches)if(hasProjectPreview(entry))previewProjects.set(entry.device,entry.project);
+    renderDevices();
+  }
+  const initial=matches.length===1?matches[0]:null;
+  selectedDevice=catalog.devices.find(d=>d.id===(initial?.device||board));
+  if(selectedDevice){renderDevices();renderProjects();}
+  if(initial){
+    openInstaller(initial);
+  }else if(matches.length>1){
+    $('projects').replaceChildren(el('p',`Choose a device above for ${catalog.projects.find(p=>p.id===project).name}.`,'muted'));
+  }else if(project||board&&!selectedDevice){
+    $('catalog-error').hidden=false;
+    $('catalog-error').textContent='That device and project combination is unavailable. Choose a supported device above.';
+  }
+}catch(e){
+  if(!catalog)$('signature-status').textContent='Release signature not verified — installation unavailable';
+  $('catalog-error').hidden=false;
+  $('catalog-error').textContent=errorMessage(e);
+}

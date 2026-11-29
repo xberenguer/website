@@ -38,7 +38,7 @@ const {chromium}=require(process.env.FLASHER_PLAYWRIGHT_MODULE||'playwright');
   const page=await browser.newPage({viewport:{width:1280,height:1000}});const errors=[];page.on('pageerror',e=>errors.push(String(e)));
   await page.addInitScript(()=>{window.__portRequests=0;Object.defineProperty(navigator,'serial',{value:{requestPort:()=>{window.__portRequests++;return Promise.reject(new DOMException('Synthetic cancellation','NotFoundError'));}}});});
   const origin=`http://127.0.0.1:${server.address().port}`;
-  await page.goto(origin+'/flasher/?project=blackjack');
+  await page.goto(origin+'/flasher/?project=blackjack&device=sticks3');
   await page.locator('#installer').waitFor({state:'visible'});
   assert.equal(await page.locator('#install-title').textContent(),'Blackjack Trainer');
   assert.match(await page.locator('#release-info').textContent(),/Installer preview.*physical qualification/s);

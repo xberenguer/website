@@ -5,7 +5,7 @@ The renderer places project captures into the original photographs in the device
 | Device | Project | Capture source |
 | --- | --- | --- |
 | StickS3 | Seeder | [Project gallery](https://github.com/xberenguer/Seeder-Fork/blob/99da1bb121ff5d18af30256e53c7323bf6b4b347/Images/StickS3-menu.png) |
-| Waveshare AMOLED 1.75C | Seeder | [Project gallery](https://github.com/xberenguer/Seeder-Fork/blob/99da1bb121ff5d18af30256e53c7323bf6b4b347/Images/Waveshare-menu.png) |
+| Waveshare AMOLED 1.75C | Seeder | Native production-UI capture after entering fifty 1s in Dice Seed → 12 words. The public example is documented in [Seeder test vectors](https://github.com/xberenguer/Seeder-Fork/blob/99da1bb121ff5d18af30256e53c7323bf6b4b347/TESTVECTORS.md). |
 | StickS3 | Blackjack Trainer | [Project gallery](https://github.com/xberenguer/blackjack-trainer/blob/v0.12.5/docs/media/compare/stick-table.png) |
 | Waveshare AMOLED 1.75C | Blackjack Trainer | [Project gallery](https://github.com/xberenguer/blackjack-trainer/blob/v0.12.5/docs/media/compare/waveshare-table.png) |
 | Waveshare AMOLED 1.75C | Stopwatch | [Project gallery](https://github.com/xberenguer/stopwatch/blob/d323a2443ff1a0b6f49aeba3d614129e26b23dcb/previews/running-charcoal.png) |

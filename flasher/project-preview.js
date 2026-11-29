@@ -3,7 +3,7 @@ const revision = new URL(import.meta.url).search;
 
 const captures = new Map([
   ['seeder-sticks3', ['Seeder', 'Dice Seed and Coin Seed menu']],
-  ['seeder-waveshare175c', ['Seeder', 'Dice Seed and Coin Seed menu']],
+  ['seeder-waveshare175c', ['Seeder', 'public twelve-word test example generated from fifty dice rolls of 1']],
   ['blackjack-sticks3', ['Blackjack Trainer', 'two-card hand with a $5 bet and $995 bankroll']],
   ['blackjack-waveshare175c', ['Blackjack Trainer', 'two-card hand with a $5 bet and $995 bankroll']],
   ['phoenix-sticks3', ['Phoenix Link', 'Confucius Say reels and credit meter']],
@@ -12,6 +12,7 @@ const captures = new Map([
 ]);
 
 let nextPreviewId = 0;
+const displayLayouts = new Map([['sticks3', 'lcd'], ['waveshare175c', 'round']]);
 
 function svgNode(tag, attributes) {
   const node = document.createElementNS(svgNamespace, tag);
@@ -20,23 +21,22 @@ function svgNode(tag, attributes) {
 }
 
 export function hasProjectPreview(release) {
-  return captures.has(`${release.project}-${release.device}`);
+  return Boolean(release && displayLayouts.has(release.device) && captures.has(`${release.project}-${release.device}`));
 }
 
 export function renderProjectPreview(device, release) {
-  const key = `${release.project}-${device.id}`;
-  const [title, description] = captures.get(key);
+  const key = release ? `${release.project}-${device.id}` : '';
+  const metadata = captures.get(key);
+  const layout = displayLayouts.get(device.id);
   const capture = `images/previews/${key}.webp${revision}`;
-  const round = device.id === 'waveshare175c';
   const previewId = ++nextPreviewId;
-  const viewBox = device.viewBox.split(' ').map(Number);
+  const viewBox = device.viewBox.trim().split(/\s+/).map(Number);
   const [x, y, width, height] = viewBox;
   const preview = svgNode('svg', {
     viewBox: viewBox.join(' '),
     class: 'project-preview-art',
-    'data-project': release.project,
     role: 'img',
-    'aria-label': `${device.name} showing ${title}: ${description}`
+    'aria-label': metadata && layout ? `${device.name} showing ${metadata[0]}. ${metadata[1]}.` : device.name
   });
   // The original photograph holds both devices. Hide its other half even when
   // the SVG uses letterboxing to fit a constrained preview stage.
@@ -52,8 +52,17 @@ export function renderProjectPreview(device, release) {
     class: 'project-preview-photo',
     'clip-path': `url(#${photoClipId})`
   }));
+  if(!metadata || !layout)return preview;
+  preview.dataset.project=release.project;
+  const fallback=()=>{
+    preview.removeAttribute('data-project');
+    preview.setAttribute('aria-label',device.name);
+    preview.dispatchEvent(new CustomEvent('preview-unavailable',{
+      bubbles:true,detail:{device:device.id,project:release.project}
+    }));
+  };
 
-  if (round) {
+  if (layout === 'round') {
     // Project the 466-pixel active circle inside the original photographed glass.
     const apertureId = `project-preview-amoled-${previewId}`;
     const aperture = svgNode('clipPath', { id: apertureId });
@@ -64,14 +73,16 @@ export function renderProjectPreview(device, release) {
       'clip-path': `url(#${apertureId})`
     });
     // Slight overscan hides the gallery matte's pixel fringe at the aperture.
-    display.append(svgNode('image', {
+    const image=svgNode('image', {
       href: capture,
       x: -.55,
       y: -.55,
       width: 467.1,
       height: 467.1,
       class: 'project-preview-amoled'
-    }));
+    });
+    image.addEventListener('error',()=>{display.remove();fallback();},{once:true});
+    display.append(image);
     preview.append(display);
   } else {
     const screen = svgNode('foreignObject', { width: 960, height: 790 });
@@ -80,6 +91,7 @@ export function renderProjectPreview(device, release) {
     const frame = document.createElement('img');
     frame.alt = '';
     frame.src = capture;
+    frame.addEventListener('error',()=>{screen.remove();fallback();},{once:true});
     display.append(frame);
     screen.append(display);
     preview.append(screen);

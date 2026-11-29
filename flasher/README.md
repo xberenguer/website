@@ -25,7 +25,7 @@ Retired/unfinished pocketwatch, StatTrak and roulette builds are excluded. Raspb
 2. Select the exact device and project, then click **Install firmware**. Select the port if your browser asks. Use the flashing-mode instructions under **Advanced** if the connection needs help.
 3. Leave the cable connected until the installer verifies the firmware, restarts the device and closes USB. Check the device’s display and controls.
 
-Both device photos start with the current Seeder screen. Click a project tile to change the screen inside its device photo. **Install…** opens the USB installer popup, where **Install firmware** starts the connection. [Preview image sources](images/previews/SOURCES.md)
+The StickS3 photo starts with the Seeder menu. The Waveshare photo shows the public twelve-word Dice Seed test example from fifty rolls of 1. Click a project tile to change the screen inside its device photo. **View on GitHub** opens the project repository. **Install…** opens the USB installer popup, where **Install firmware** starts the connection. [Preview image sources](images/previews/SOURCES.md)
 
 Use **Advanced** to back up the device before installing, restore a recovery file, or view the release details. A detected storage-layout change pauses for a backup offer. The verified Voxel Flight layout requires a saved backup.
 
@@ -91,6 +91,10 @@ The tests exercise all shipped file sizes/hashes/maps, wrong devices, corrupt ta
 ## Add or publish a release
 
 See [release maintenance](RELEASING.md). Publish checked firmware in the project's GitHub Releases; the central workflow validates, signs, tests and deploys the corresponding catalog update. No manual whole-catalog bundle is required. New hardware still requires an explicitly reviewed device profile and flash contract.
+
+The device and installable-project selectors are generated from the signed catalog. Optional screen captures and display apertures are registered in `project-preview.js`; an unavailable capture falls back to the device photo. Manual-setup projects belong in `project-directory.js` and receive a repository link. Browsing a device and an open installer's pinned target are independent.
+
+Links can specify both values, such as `?project=blackjack&device=waveshare175c`. A project-only link shared by several devices asks the visitor to choose the device.
 
 ## Hosting and upkeep
 
