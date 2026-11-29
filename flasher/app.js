@@ -4,7 +4,7 @@ import { loadSignedCatalog, RELEASE_KEY_FINGERPRINT } from './signing.js';
 import { fetchReleaseStatus, describeReleaseStatus, pinRelease } from './release-status.js';
 import { fetchFiles, inspectInstallation, prepare, encodeBackup, decodeBackup, installTransaction, restoreTransaction, requireThat } from './core.js';
 import { DeviceConnection } from './serial.js';
-import { hasProjectPreview, renderProjectPreview } from './project-preview.js?v=20261129.7';
+import { hasProjectPreview, renderProjectPreview } from './project-preview.js?v=20261129.8';
 
 const $ = id => document.getElementById(id);
 const supportsUSB = isSecureContext && !!navigator.serial && !!crypto.subtle;

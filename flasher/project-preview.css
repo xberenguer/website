@@ -26,14 +26,11 @@
   display: block;
   width: 100%;
   height: 100%;
+  filter: saturate(.62) contrast(.78) brightness(1.1);
 }
 
 .project-preview-art .project-preview-amoled {
   filter: brightness(.91);
-}
-
-.project-preview-art[data-project="seeder"] .project-preview-stick-display img {
-  filter: saturate(.76);
 }
 
 .project-preview-art[data-project="seeder"] .project-preview-amoled {
