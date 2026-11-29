@@ -25,8 +25,6 @@ Retired/unfinished pocketwatch, StatTrak and roulette builds are excluded. Raspb
 2. Select the exact device and project, then click **Install firmware**. Select the port if your browser asks. Use the flashing-mode instructions under **Advanced** if the connection needs help.
 3. Leave the cable connected until the installer verifies the firmware, restarts the device and closes USB. Check the device’s display and controls.
 
-Click a project name to preview its firmware screen on the matching device, or click **Install…** to open the installer. Both previews start with Seeder. The previews use captures from the project galleries. The Scenic Flight preview pairs the supplied valley screenshot with the Bald Eagle rendered by Scenic Flight v0.1.142.
-
 Use **Advanced** to back up the device before installing, restore a recovery file, or view the release details. A detected storage-layout change pauses for a backup offer. The verified Voxel Flight layout requires a saved backup.
 
 Flashing restarts the board. Save any current seed first. Recovery files cover flash sectors, not the seed held in volatile RAM. Private backup bytes and the session device MAC stay local. The server receives normal page/download requests only.

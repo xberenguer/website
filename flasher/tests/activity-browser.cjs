@@ -74,20 +74,6 @@ const {chromium}=require(process.env.FLASHER_PLAYWRIGHT_MODULE||'playwright');
    window.__pauseMidWrite=false;window.__pauseAfterWrite=false;
   });
   const origin=`http://127.0.0.1:${server.address().port}`;
-  await page.goto(origin+'/flasher/');
-  const stickPreview=page.locator('.device-image[data-device="sticks3"]');
-  const roundPreview=page.locator('.device-image[data-device="waveshare175c"]');
-  await roundPreview.locator('.device-display').waitFor();
-  assert.equal(await stickPreview.getAttribute('data-project'),'seeder');
-  assert.equal(await roundPreview.getAttribute('data-project'),'seeder');
-  await page.getByRole('button',{name:'Select Waveshare AMOLED 1.75C',exact:true}).click();
-  await page.getByRole('button',{name:'Stopwatch',exact:true}).click();
-  assert.equal(await roundPreview.getAttribute('data-project'),'stopwatch');
-  assert.equal(await stickPreview.getAttribute('data-project'),'seeder');
-  assert.equal(await page.locator('#installer').isHidden(),true);
-  assert.equal(await page.locator('#other-projects a').filter({hasText:'Video Poker'}).getAttribute('href'),'https://github.com/xberenguer/videopoker');
-  assert.equal(await page.locator('#other-projects a').filter({hasText:'Dino'}).getAttribute('href'),'https://github.com/xberenguer/seedsigner-dino');
-
   async function choose(r){
    await page.goto(origin+'/flasher/?project='+r.project);await page.locator('#installer').waitFor({state:'visible'});
    const d=catalog.devices.find(d=>d.id===r.device);
