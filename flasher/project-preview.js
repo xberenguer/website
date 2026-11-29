@@ -29,7 +29,7 @@ export function renderProjectPreview(device, release) {
   const capture = `images/previews/${key}.webp${revision}`;
   const round = device.id === 'waveshare175c';
   const previewId = ++nextPreviewId;
-  const viewBox = round ? [930, 72, 763, 670] : [52, 111, 902, 678];
+  const viewBox = device.viewBox.split(' ').map(Number);
   const [x, y, width, height] = viewBox;
   const preview = svgNode('svg', {
     viewBox: viewBox.join(' '),

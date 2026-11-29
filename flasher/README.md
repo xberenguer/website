@@ -25,7 +25,7 @@ Retired/unfinished pocketwatch, StatTrak and roulette builds are excluded. Raspb
 2. Select the exact device and project, then click **Install firmware**. Select the port if your browser asks. Use the flashing-mode instructions under **Advanced** if the connection needs help.
 3. Leave the cable connected until the installer verifies the firmware, restarts the device and closes USB. Check the device’s display and controls.
 
-Click a project tile to see its firmware on the selected device in the preview panel. **Install…** opens the USB installer, where **Install firmware** starts the connection. [Preview image sources](images/previews/SOURCES.md)
+Both device photos start with the current Seeder screen. Click a project tile to change the screen inside its device photo. **Install…** opens the USB installer popup, where **Install firmware** starts the connection. [Preview image sources](images/previews/SOURCES.md)
 
 Use **Advanced** to back up the device before installing, restore a recovery file, or view the release details. A detected storage-layout change pauses for a backup offer. The verified Voxel Flight layout requires a saved backup.
 

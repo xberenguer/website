@@ -4,13 +4,14 @@ import { loadSignedCatalog, RELEASE_KEY_FINGERPRINT } from './signing.js';
 import { fetchReleaseStatus, describeReleaseStatus, pinRelease } from './release-status.js';
 import { fetchFiles, inspectInstallation, prepare, encodeBackup, decodeBackup, installTransaction, restoreTransaction, requireThat } from './core.js';
 import { DeviceConnection } from './serial.js';
-import { hasProjectPreview, renderProjectPreview } from './project-preview.js?v=20261129.6';
+import { hasProjectPreview, renderProjectPreview } from './project-preview.js?v=20261129.7';
 
 const $ = id => document.getElementById(id);
 const supportsUSB = isSecureContext && !!navigator.serial && !!crypto.subtle;
 let catalog, releaseStatus, device, release, connection, identity, plan, recoveryPlan, inspection, downloadedFiles;
 let busy = false, mutating = false, saved = false;
 const verifiedPorts = new Map();
+const previewProjects = new Map();
 const projectHomeLinks = new Map([
   ['Video Poker','https://github.com/xberenguer/videopoker'],
   ['Dino','https://github.com/xberenguer/seedsigner-dino']
@@ -67,7 +68,10 @@ function errorMessage(error) {
 function renderDevices() {
   $('devices').replaceChildren(...catalog.devices.map(d => {
     const b = el('button',undefined,'device'); b.type = 'button'; b.setAttribute('aria-pressed',String(device?.id === d.id)); b.setAttribute('aria-label',`Select ${d.name}`);
-    const frame = el('span',undefined,'device-image'); const svg=document.createElementNS('http://www.w3.org/2000/svg','svg'); svg.setAttribute('viewBox',d.viewBox); svg.setAttribute('role','img'); svg.setAttribute('aria-label',d.name); const clip=document.createElementNS('http://www.w3.org/2000/svg','clipPath'); clip.id='photo-'+d.id; const rect=document.createElementNS('http://www.w3.org/2000/svg','rect'); const box=d.viewBox.split(' '); ['x','y','width','height'].forEach((key,i)=>rect.setAttribute(key,box[i])); clip.append(rect); const defs=document.createElementNS('http://www.w3.org/2000/svg','defs'); defs.append(clip); svg.append(defs); const img=document.createElementNS('http://www.w3.org/2000/svg','image'); img.setAttribute('href',d.image); img.setAttribute('width','1774'); img.setAttribute('height','887'); img.setAttribute('clip-path','url(#photo-'+d.id+')'); svg.append(img); frame.append(svg);
+    const frame = el('span',undefined,'device-image');
+    frame.dataset.device=d.id;
+    const selected=catalog.releases.find(r=>r.device===d.id&&r.project===(previewProjects.get(d.id)||'seeder'));
+    frame.append(renderProjectPreview(d,selected));
     const text = el('span',undefined,'device-text'); text.append(el('strong',d.name),el('small',d.model)); b.append(frame,text,el('span','✓','device-mark'));
     b.onclick=()=>{ device=d; renderDevices(); renderProjects(); }; return b;
   }));
@@ -84,9 +88,10 @@ function renderProjects() {
       card.classList.add('project-has-preview');
       const preview=el('button','View screen','project-preview');
       preview.type='button';
+      preview.dataset.project=r.project;
       preview.setAttribute('aria-label',`View screen for ${p.name}`);
-      preview.setAttribute('aria-haspopup','dialog');
-      preview.onclick=()=>openProjectPreview(device,r,p.name);
+      preview.setAttribute('aria-pressed',String((previewProjects.get(r.device)||'seeder')===r.project));
+      preview.onclick=()=>previewProject(r);
       bottom.append(preview);
     }
     const button=el('button','Install…');
@@ -109,20 +114,23 @@ function renderProjects() {
   }
   $('projects').replaceChildren(...cards);
 }
-function openProjectPreview(board,entry,title) {
-  const dialog=$('project-preview');
-  $('preview-title').textContent=title;
-  $('preview-device').textContent=board.name;
-  $('preview-stage').replaceChildren(renderProjectPreview(board,entry));
-  $('preview-install').onclick=()=>{
-    dialog.close();
-    openInstaller(entry);
-  };
-  dialog.showModal();
+function previewProject(entry) {
+  const board=catalog.devices.find(d=>d.id===entry.device);
+  const frame=$('devices').querySelector(`[data-device="${board.id}"]`);
+  previewProjects.set(board.id,entry.project);
+  frame.replaceChildren(renderProjectPreview(board,entry));
+  for(const button of $('projects').querySelectorAll('.project-preview')){
+    button.setAttribute('aria-pressed',String(button.dataset.project===entry.project));
+  }
+  const bounds=frame.getBoundingClientRect();
+  if(bounds.top<0||bounds.bottom>innerHeight){
+    frame.closest('.device').scrollIntoView({
+      block:'nearest',behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'
+    });
+  }
 }
-$('close-preview').onclick=()=>$('project-preview').close();
 function panelOpen() {
-  return $('installer').open||$('project-preview').open;
+  return $('installer').open;
 }
 function openInstaller(r,restore) {
   r=pinRelease(r); release=r; recoveryPlan=restore||null; device=catalog.devices.find(d=>d.id===r.device); plan=null; saved=false; identity=null; inspection=null;downloadedFiles=null;
