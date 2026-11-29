@@ -1,4 +1,5 @@
 const svgNamespace = 'http://www.w3.org/2000/svg';
+const revision = new URL(import.meta.url).search;
 
 const captures = new Map([
   ['seeder-sticks3', ['Seeder', 'Dice Seed and Coin Seed menu']],
@@ -25,7 +26,7 @@ export function hasProjectPreview(release) {
 export function renderProjectPreview(device, release) {
   const key = `${release.project}-${device.id}`;
   const [title, description] = captures.get(key);
-  const capture = `images/previews/${key}.webp`;
+  const capture = `images/previews/${key}.webp${revision}`;
   const round = device.id === 'waveshare175c';
   const previewId = ++nextPreviewId;
   const viewBox = round ? [930, 72, 763, 670] : [52, 111, 902, 678];

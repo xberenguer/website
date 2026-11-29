@@ -4,7 +4,7 @@ import { loadSignedCatalog, RELEASE_KEY_FINGERPRINT } from './signing.js';
 import { fetchReleaseStatus, describeReleaseStatus, pinRelease } from './release-status.js';
 import { fetchFiles, inspectInstallation, prepare, encodeBackup, decodeBackup, installTransaction, restoreTransaction, requireThat } from './core.js';
 import { DeviceConnection } from './serial.js';
-import { hasProjectPreview, renderProjectPreview } from './project-preview.js?v=20261129.5';
+import { hasProjectPreview, renderProjectPreview } from './project-preview.js?v=20261129.6';
 
 const $ = id => document.getElementById(id);
 const supportsUSB = isSecureContext && !!navigator.serial && !!crypto.subtle;
@@ -74,7 +74,7 @@ function renderDevices() {
 }
 function renderProjects() {
   $('selection-label').textContent=device.name;
-  $('projects').replaceChildren(...catalog.releases.filter(r=>r.device === device.id).map(r=>{
+  const cards=catalog.releases.filter(r=>r.device === device.id).map(r=>{
     const p=catalog.projects.find(p=>p.id===r.project); const card=el('article',undefined,'project');
     card.append(el('h3',p.name),el('p',r.description),el('p',r.version,'version'));
     const sync=describeReleaseStatus(releaseStatus,r);
@@ -82,14 +82,13 @@ function renderProjects() {
     const bottom=el('div',undefined,'project-bottom');
     if(hasProjectPreview(r)){
       card.classList.add('project-has-preview');
-      const preview=el('button','Preview','project-preview');
+      const preview=el('button','View screen','project-preview');
       preview.type='button';
-      preview.setAttribute('aria-label',`Preview ${p.name}`);
+      preview.setAttribute('aria-label',`View screen for ${p.name}`);
       preview.setAttribute('aria-haspopup','dialog');
       preview.onclick=()=>openProjectPreview(device,r,p.name);
       bottom.append(preview);
     }
-    if(r.status==='Preview')bottom.append(el('span','Preview build','badge preview'));
     const button=el('button','Install…');
     button.type='button';
     button.className='project-install';
@@ -98,7 +97,17 @@ function renderProjects() {
     bottom.append(button);
     card.append(bottom);
     return card;
-  }));
+  });
+  if(device.id==='waveshare175c'){
+    const project=link('','https://github.com/xberenguer/wanted-dead-or-a-wild');
+    project.className='project project-reference';
+    project.append(el('h3','Wanted Dead or a Wild'),el('p','Offline slot simulator for the round Waveshare.'));
+    const bottom=el('div',undefined,'project-bottom');
+    bottom.append(el('span','View on GitHub ↗','project-reference-link'));
+    project.append(bottom);
+    cards.push(project);
+  }
+  $('projects').replaceChildren(...cards);
 }
 function openProjectPreview(board,entry,title) {
   const dialog=$('project-preview');
@@ -121,7 +130,7 @@ function openInstaller(r,restore) {
   const model=device.id==='waveshare175c'?'C model':'K150';
   $('install-subtitle').textContent=`${device.name} / ${model} · ${restore?'Recovery backup':r.version}`;
   const info=$('release-info');
-  info.replaceChildren(el('span',r.status,'badge'+(r.status==='Preview'?' preview':'')),el('p',restore?'Restore your saved sectors to the same device.':r.description));
+  info.replaceChildren(el('span',r.status==='Preview'?'Installer preview':r.status,'badge'+(r.status==='Preview'?' preview':'')),el('p',restore?'Restore your saved sectors to the same device.':r.description));
   info.append(link('Project manual',r.manual),document.createTextNode(' · '),link('Source',r.source));
   const details=el('details');details.append(el('summary','Release details & firmware files'),el('p',restore?'This restores the saved flash sectors to the same physical device.':r.qualification));
   if(!restore){const sync=describeReleaseStatus(releaseStatus,r);details.append(el('p',sync.message));if(sync.releaseUrl)details.append(link('GitHub release',sync.releaseUrl));

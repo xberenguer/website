@@ -41,7 +41,7 @@ const {chromium}=require(process.env.FLASHER_PLAYWRIGHT_MODULE||'playwright');
   await page.goto(origin+'/flasher/?project=blackjack');
   await page.locator('#installer').waitFor({state:'visible'});
   assert.equal(await page.locator('#install-title').textContent(),'Blackjack Trainer');
-  assert.match(await page.locator('#release-info').textContent(),/Preview.*physical qualification/s);
+  assert.match(await page.locator('#release-info').textContent(),/Installer preview.*physical qualification/s);
   assert.equal(await page.locator('#installer-advanced').getAttribute('open'),null);
   assert.equal(await page.locator('#install').isEnabled(),true);
   await page.locator('#install').click();

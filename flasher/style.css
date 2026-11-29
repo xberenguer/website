@@ -109,10 +109,12 @@ main > .intro { padding-bottom: 50px; }
 
 .device[aria-pressed="true"] .device-mark { border-color: var(--accent); background: var(--accent); color: var(--ink); }
 .project { display: flex; flex-direction: column; padding: 22px; }
-.project-has-preview { position: relative; transition: background .15s, border-color .15s; }
+.project-has-preview, .project-reference { position: relative; transition: background .15s, border-color .15s; }
+.project-reference { text-decoration: none; }
+.project-reference-link { color: var(--muted); font-size: 13px; line-height: 44px; }
 .project-has-preview:has(.project-preview:focus-visible) { outline: 2px solid var(--accent); outline-offset: 3px; }
 @media (hover: hover) {
-  .project-has-preview:hover { background: #181818; border-color: #999; }
+  .project-has-preview:hover, .project-reference:hover { background: #181818; border-color: #999; }
 }
 .project h3 { margin: 0; font-size: 21px; letter-spacing: -.55px; font-weight: 530; }
 .project p { margin: 5px 0; color: var(--muted); font-size: 13px; }
@@ -273,5 +275,5 @@ progress:not([value]) { background: linear-gradient(90deg, #383838 20%, #b5b5b5 
 
 @media (prefers-reduced-motion: reduce) {
   progress:not([value]), .drawer[open] { animation: none; }
-  button, .project-has-preview, progress::-webkit-progress-value { transition: none; }
+  button, .project-has-preview, .project-reference, progress::-webkit-progress-value { transition: none; }
 }
