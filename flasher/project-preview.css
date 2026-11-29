@@ -1,0 +1,41 @@
+.project-preview-art {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  isolation: isolate;
+  background: var(--panel);
+}
+
+.project-preview-art .project-preview-photo {
+  filter: contrast(1.25);
+  mix-blend-mode: lighten;
+}
+
+.project-preview-art .project-preview-stick-display {
+  width: 240px;
+  height: 135px;
+  overflow: hidden;
+  border-radius: 5px;
+  transform-origin: top left;
+  /* Map the 240 × 135 LCD to the four photographed screen corners. */
+  transform: matrix3d(1.400632, .273831, 0, -.00006749123, -.587346, 1.375181, 0, -.00017000224, 0, 0, 1, 0, 262, 255, 0, 1);
+}
+
+.project-preview-art .project-preview-stick-display img {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.project-preview-art .project-preview-amoled {
+  filter: brightness(.91);
+}
+
+.project-preview-art[data-project="seeder"] .project-preview-stick-display img {
+  filter: saturate(.76);
+}
+
+.project-preview-art[data-project="seeder"] .project-preview-amoled {
+  filter: brightness(.91) saturate(.76);
+}

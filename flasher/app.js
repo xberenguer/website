@@ -4,6 +4,7 @@ import { loadSignedCatalog, RELEASE_KEY_FINGERPRINT } from './signing.js';
 import { fetchReleaseStatus, describeReleaseStatus, pinRelease } from './release-status.js';
 import { fetchFiles, inspectInstallation, prepare, encodeBackup, decodeBackup, installTransaction, restoreTransaction, requireThat } from './core.js';
 import { DeviceConnection } from './serial.js';
+import { hasProjectPreview, renderProjectPreview } from './project-preview.js?v=20261129.5';
 
 const $ = id => document.getElementById(id);
 const supportsUSB = isSecureContext && !!navigator.serial && !!crypto.subtle;
@@ -79,13 +80,40 @@ function renderProjects() {
     const sync=describeReleaseStatus(releaseStatus,r);
     if(sync.state!=='current')card.append(el('p',sync.state==='blocked'?'Release update blocked':'Latest release unconfirmed','qualification'));
     const bottom=el('div',undefined,'project-bottom');
-    if(r.status==='Preview')bottom.append(el('span','Preview','badge preview'));
+    if(hasProjectPreview(r)){
+      card.classList.add('project-has-preview');
+      const preview=el('button','Preview','project-preview');
+      preview.type='button';
+      preview.setAttribute('aria-label',`Preview ${p.name}`);
+      preview.setAttribute('aria-haspopup','dialog');
+      preview.onclick=()=>openProjectPreview(device,r,p.name);
+      bottom.append(preview);
+    }
+    if(r.status==='Preview')bottom.append(el('span','Preview build','badge preview'));
     const button=el('button','Install…');
+    button.type='button';
+    button.className='project-install';
+    button.setAttribute('aria-haspopup','dialog');
     button.onclick=()=>openInstaller(r);
     bottom.append(button);
     card.append(bottom);
     return card;
   }));
+}
+function openProjectPreview(board,entry,title) {
+  const dialog=$('project-preview');
+  $('preview-title').textContent=title;
+  $('preview-device').textContent=board.name;
+  $('preview-stage').replaceChildren(renderProjectPreview(board,entry));
+  $('preview-install').onclick=()=>{
+    dialog.close();
+    openInstaller(entry);
+  };
+  dialog.showModal();
+}
+$('close-preview').onclick=()=>$('project-preview').close();
+function panelOpen() {
+  return $('installer').open||$('project-preview').open;
 }
 function openInstaller(r,restore) {
   r=pinRelease(r); release=r; recoveryPlan=restore||null; device=catalog.devices.find(d=>d.id===r.device); plan=null; saved=false; identity=null; inspection=null;downloadedFiles=null;
@@ -276,19 +304,19 @@ window.addEventListener('beforeunload',e=>{if(mutating){e.preventDefault();e.ret
 // A background refresh never changes an open installer's pinned release.
 let refreshing=false;
 async function refreshCatalog() {
-  if(refreshing||busy||connection||$('installer').open||!catalog||document.hidden)return;
+  if(refreshing||busy||connection||panelOpen()||!catalog||document.hidden)return;
   refreshing=true;
   try {
     const [next,nextStatus]=await Promise.all([loadSignedCatalog(),fetchReleaseStatus()]);
-    // The user may have opened an installer while the requests were in flight.
-    if(busy||connection||$('installer').open)return;
+    // Keep a panel's release and the opener that receives focus on close stable.
+    if(busy||connection||panelOpen())return;
     const selected=device?.id;
     catalog=next;releaseStatus=nextStatus;
     device=catalog.devices.find(d=>d.id===selected);
     $('catalog-error').hidden=true;renderPhoenixNotes(catalog);renderDevices();
     if(device)renderProjects();
   } catch(e) {
-    if(busy||connection||$('installer').open)return;
+    if(busy||connection||panelOpen())return;
     releaseStatus=null;
     $('catalog-error').hidden=false;
     $('catalog-error').textContent='Release refresh failed. Showing previously verified versions; latest release not confirmed. '+errorMessage(e);
@@ -297,7 +325,7 @@ async function refreshCatalog() {
 }
 setInterval(refreshCatalog,5*60000);
 // Recompute the age label even if a sync service has stopped producing updates.
-setInterval(()=>{if(device&&!busy&&!connection&&!$('installer').open)renderProjects();},60000);
+setInterval(()=>{if(device&&!busy&&!connection&&!panelOpen())renderProjects();},60000);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)refreshCatalog();});
 try{[catalog,releaseStatus]=await Promise.all([loadSignedCatalog(),fetchReleaseStatus()]); $('signature-status').textContent='Release catalog signature verified · Ed25519'; $('signature-fingerprint').textContent=RELEASE_KEY_FINGERPRINT; renderPhoenixNotes(catalog); renderDevices();
   $('other-projects').replaceChildren(...catalog.otherProjects.map(p=>{const a=link('',projectHomeLinks.get(p.name)||p.url);a.append(el('strong',p.name),el('span','↗'),el('small',p.detail));return a;}));

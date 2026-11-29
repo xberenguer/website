@@ -23,8 +23,10 @@
 }
 
 * { box-sizing: border-box; }
+html { scrollbar-gutter: stable; }
 [hidden] { display: none !important; }
 body { margin: 0; min-width: 320px; background: var(--bg); color: var(--text); font-size: 15px; line-height: 1.55; }
+body:has(dialog[open]) { overflow: hidden; }
 a { color: inherit; text-underline-offset: 4px; }
 button, input { font: inherit; }
 
@@ -107,11 +109,19 @@ main > .intro { padding-bottom: 50px; }
 
 .device[aria-pressed="true"] .device-mark { border-color: var(--accent); background: var(--accent); color: var(--ink); }
 .project { display: flex; flex-direction: column; padding: 22px; }
+.project-has-preview { position: relative; transition: background .15s, border-color .15s; }
+.project-has-preview:has(.project-preview:focus-visible) { outline: 2px solid var(--accent); outline-offset: 3px; }
+@media (hover: hover) {
+  .project-has-preview:hover { background: #181818; border-color: #999; }
+}
 .project h3 { margin: 0; font-size: 21px; letter-spacing: -.55px; font-weight: 530; }
 .project p { margin: 5px 0; color: var(--muted); font-size: 13px; }
 .project .version, .project .qualification { font-size: 11px; color: var(--quiet); }
 .project .project-bottom { display: flex; align-items: center; gap: 12px; margin-top: auto; padding-top: 13px; }
-.project-bottom button { margin-left: auto; min-width: 94px; }
+.project-bottom .project-install { position: relative; margin-left: auto; min-width: 94px; }
+.project-preview { padding-inline: 0; border-color: transparent; color: var(--muted); font-size: 13px; }
+.project-preview::after { content: ""; position: absolute; inset: 0; border-radius: 22px; }
+.project-preview:is(:hover, :focus-visible):enabled { background: transparent; border-color: transparent; outline: none; color: var(--text); text-decoration: underline; text-underline-offset: 4px; }
 .badge { display: inline-block; padding: 3px 9px; border: 1px solid #575757; border-radius: 999px; color: #ddd; font-size: 11px; white-space: nowrap; }
 
 .other-projects { border-top: 1px solid var(--line); }
@@ -127,18 +137,26 @@ details p { max-width: 850px; }
 footer { display: flex; justify-content: space-between; padding: 24px 0; border-top: 1px solid var(--line); color: var(--muted); font-size: 12px; }
 .notice { padding: 12px 15px; margin: 0 0 20px; border: 1px solid #515151; border-radius: 12px; background: #161616; color: #dedede; font-size: 13px; }
 
-dialog {
-  width: min(1000px, calc(100% - 32px));
-  max-height: calc(100dvh - 32px);
+.drawer {
+  inset: 0 0 0 auto;
+  width: min(960px, 100%);
+  height: 100dvh;
+  max-width: 100%;
+  max-height: none;
+  margin: 0;
   padding: 0;
-  border: 1px solid #373737;
-  border-radius: 24px;
+  border: 0;
+  border-left: 1px solid #373737;
+  border-radius: 24px 0 0 24px;
   background: var(--panel);
   color: var(--text);
-  box-shadow: 0 25px 80px #000a;
+  box-shadow: -16px 0 80px #000a;
+  overscroll-behavior: contain;
 }
-
-dialog::backdrop { background: #000b; backdrop-filter: blur(6px); }
+.drawer[open] { animation: drawer-in .2s ease-out; }
+.drawer::backdrop { background: #0009; }
+@keyframes drawer-in { from { transform: translateX(100%); } }
+.preview-drawer { width: min(700px, 100%); }
 .dialog-head { position: sticky; top: 0; z-index: 1; display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 10px 22px; border-bottom: 1px solid var(--line); background: var(--panel); }
 .close { width: 44px; padding: 0; border-color: transparent; font-size: 24px; font-weight: 400; }
 .dialog-body { padding: 24px; }
@@ -146,6 +164,9 @@ dialog::backdrop { background: #000b; backdrop-filter: blur(6px); }
 .install-heading h2 { font-size: clamp(27px, 4vw, 40px); letter-spacing: -.046em; }
 .install-heading h2:focus { outline: none; }
 .install-heading p { margin: 0; font-size: 12px; }
+.preview-stage { display: grid; place-items: center; margin: 20px 0 16px; min-width: 0; }
+.preview-stage svg { display: block; width: 100%; height: auto; max-height: min(62dvh, 530px); }
+.preview-actions { display: flex; justify-content: flex-end; }
 .install-workspace { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.12fr); align-items: start; gap: 22px; }
 .install-controls { min-width: 0; }
 .install-steps { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin: 20px 0 23px; padding: 0; list-style: none; }
@@ -239,6 +260,7 @@ progress:not([value]) { background: linear-gradient(90deg, #383838 20%, #b5b5b5 
   header, main, footer { width: calc(100% - 36px); }
   .intro { padding-top: 29px; }
   .install-workspace { grid-template-columns: 1fr; gap: 12px; }
+  .drawer { border-radius: 0; border: 0; }
   .device-text { padding-left: 12px; padding-right: 30px; }
   .device-mark { right: 8px; bottom: 21px; width: 17px; height: 17px; }
   .device strong { font-size: 14px; }
@@ -250,6 +272,6 @@ progress:not([value]) { background: linear-gradient(90deg, #383838 20%, #b5b5b5 
 }
 
 @media (prefers-reduced-motion: reduce) {
-  progress:not([value]) { animation: none; }
-  button, progress::-webkit-progress-value { transition: none; }
+  progress:not([value]), .drawer[open] { animation: none; }
+  button, .project-has-preview, progress::-webkit-progress-value { transition: none; }
 }
