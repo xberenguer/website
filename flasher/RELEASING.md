@@ -70,3 +70,8 @@ canonical partition sector and generated OTA0 selector before the central workfl
 signs any catalog change. It selects the highest published numeric Wanted version
 from the latest twenty releases, including development builds. A newer incomplete
 package blocks promotion and retains the prior verified installer.
+
+When changing a browser flash contract, bump the client revision in `index.html`,
+`app.js`, `signing.js`, `release-status.js` and `serial.js` together. Those imports
+share the same versioned `core.js` instance. This prevents a returning browser
+from mixing a fresh catalog with an older cached validator or installer.

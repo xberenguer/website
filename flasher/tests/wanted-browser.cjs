@@ -25,7 +25,9 @@ const {chromium}=require(process.env.FLASHER_PLAYWRIGHT_MODULE||'playwright');
  const rawPublic=publicKey.export({format:'der',type:'spki'}).subarray(-32),fingerprint=crypto.createHash('sha256').update(rawPublic).digest('hex');
  const raw=Buffer.from(JSON.stringify(catalog)),envelope=JSON.stringify({format:1,catalog:raw.toString('base64'),signature:crypto.sign(null,raw,privateKey).toString('base64')});
  const signing=(await fs.readFile(path.join(root,'flasher/signing.js'),'utf8')).replace('044b1a970af958277f4a742b0f4544526406ac99e00575d25f5bbf0b17b28a7a',rawPublic.toString('hex')).replace('34568ae48435426bb68028eb6f3bb338a2cba5115c906a33ca26c3592c31c5d4',fingerprint);
- const serial=`import {md5Hex} from './core.js';
+ const appCode=await fs.readFile(path.join(root,'flasher/app.js'),'utf8');
+ const coreRevision=appCode.match(/from '\.\/core\.js(\?v=[^']+)'/)[1];
+ const serial=`import {md5Hex} from './core.js${coreRevision}';
  const identity={chip:'ESP32-S3',imageChipId:9,capacity:33554432,mac:'12:34:56:78:9a:bc'};
  class Loader{
  constructor(){this.memory=new Uint8Array(33554432).fill(255);this.memory.set(${JSON.stringify([...table])},0x8000);this.IS_STUB=true;this.ESP_READ_FLASH=0xd2;this.packets=[];this.transport={read:async()=>this.packets.shift(),write:async()=>{}};}
@@ -40,7 +42,10 @@ const {chromium}=require(process.env.FLASHER_PLAYWRIGHT_MODULE||'playwright');
  async close(reset){if(reset)window.__restarts++;window.__closes++;}
  }`;
  const types={'.html':'text/html','.js':'text/javascript','.json':'application/json','.css':'text/css','.woff2':'font/woff2','.svg':'image/svg+xml','.png':'image/png','.webp':'image/webp'};
+ let unversionedContracts=0;
  const server=http.createServer(async(req,res)=>{try{
+  const requestURL=new URL(req.url,'http://localhost');
+  if(['/flasher/core.js','/flasher/signing.js','/flasher/release-status.js','/flasher/serial.js'].includes(requestURL.pathname)&&!requestURL.searchParams.has('v'))unversionedContracts++;
   let name=decodeURIComponent(new URL(req.url,'http://localhost').pathname);if(name.endsWith('/'))name+='index.html';let data;
   if(name==='/flasher/catalog.signed.json')data=envelope;
   else if(name==='/flasher/signing.js')data=signing;
@@ -82,6 +87,7 @@ const {chromium}=require(process.env.FLASHER_PLAYWRIGHT_MODULE||'playwright');
   assert.equal(await page.evaluate(()=>window.__restarts),2);
   await page.locator('#close-dialog').click();await page.setViewportSize({width:390,height:844});
   assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);
+  assert.equal(unversionedContracts,0,'Returning browsers must fetch fresh, consistently versioned installer contracts');
   assert.deepEqual(errors,[]);console.log('Wanted UI: complete migration, 14 real payloads, verification, auto restart/disconnect, no-op update, in-photo preview and mobile passed. No physical USB opened.');
  }finally{await browser.close();server.close();}
 })().catch(e=>{console.error(e);process.exitCode=1;});

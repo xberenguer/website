@@ -1,11 +1,11 @@
 import { ActivityPanel } from './activity.js';
 import { renderPhoenixNotes } from './phoenix-notes.js';
-import { loadSignedCatalog, RELEASE_KEY_FINGERPRINT } from './signing.js';
-import { fetchReleaseStatus, describeReleaseStatus, pinRelease } from './release-status.js';
-import { fetchFiles, inspectInstallation, prepare, encodeBackup, decodeBackup, installTransaction, restoreTransaction, requireThat } from './core.js';
-import { DeviceConnection } from './serial.js';
-import { hasProjectPreview, renderProjectPreview } from './project-preview.js?v=20261129.10';
-import { manualProjects, projectRepository } from './project-directory.js?v=20261129.10';
+import { loadSignedCatalog, RELEASE_KEY_FINGERPRINT } from './signing.js?v=20261129.11';
+import { fetchReleaseStatus, describeReleaseStatus, pinRelease } from './release-status.js?v=20261129.11';
+import { fetchFiles, inspectInstallation, prepare, encodeBackup, decodeBackup, installTransaction, restoreTransaction, requireThat } from './core.js?v=20261129.11';
+import { DeviceConnection } from './serial.js?v=20261129.11';
+import { hasProjectPreview, renderProjectPreview } from './project-preview.js?v=20261129.11';
+import { manualProjects, projectRepository } from './project-directory.js?v=20261129.11';
 
 const $ = id => document.getElementById(id);
 const supportsUSB = isSecureContext && !!navigator.serial && !!crypto.subtle;

@@ -79,7 +79,9 @@ def validator_modules(root):
   specs=S.re.findall(r'''(?:from\s+|import\s*)['"]([^'"]+)['"]''',text)
   for spec in specs:
    need(spec.startswith('.'),'Nonlocal validator import requires review')
-   q=(p.parent/spec).resolve();need(q.is_relative_to(root),'Validator import leaves flasher root');pending.append(str(q.relative_to(root)))
+   need(S.re.fullmatch(r'[^?#]+(?:\?v=\d{8}\.\d+)?',spec),'Unsupported validator import query')
+   source=spec.split('?',1)[0]
+   q=(p.parent/source).resolve();need(q.is_relative_to(root),'Validator import leaves flasher root');pending.append(str(q.relative_to(root)))
   seen.add(name)
  return sorted(seen)
 
