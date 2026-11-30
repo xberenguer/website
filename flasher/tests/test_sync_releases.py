@@ -100,6 +100,39 @@ class Provider:
                       parts=S.BJ.waveshare_parts(name,len(wave)),partitions=S.BJ.WAVESHARE_PARTITIONS))
                 assets['flasher-release.json']=S.encoded(dict(schemaVersion=1,project=project,repository=repo,tag=tag,commit=COMMIT,releases=rows))
                 assets['SHA256SUMS']=''.join(S.sha(b)+'  '+n+'\n' for n,b in assets.items()).encode()
+            elif project == 'wanted-dead-or-a-wild':
+                # Synthetic version/receipt over the real signed asset-bank ABI.
+                baseline = old[0]['version'] if old else '0.2.18'
+                numbers = list(S.version(baseline)[:3])
+                if old: numbers[-1] += 1
+                ver = '.'.join(map(str, numbers)); tag = 'v' + ver
+                prefix = f'wanted-waveshare175c-{baseline}-'
+                original = bytearray((ROOT/'firmware'/f'{prefix}app.bin').read_bytes())
+                original[48:80] = ver.encode().ljust(32, b'\0'); repair_image(original, 0)
+                app = bytes(original); app_name = f'wanted-waveshare-v{ver}.bin'
+                assets = {app_name: app,
+                          'wanted-partitions.bin': (ROOT/'firmware'/f'{prefix}partitions.bin').read_bytes(),
+                          'wanted-ota0.bin': (ROOT/'firmware'/f'{prefix}ota0.bin').read_bytes()}
+                specs = [(app_name, 0x200000, 'application'), ('wanted-partitions.bin', 0x8000, 'partitions'), ('wanted-ota0.bin', 0x10d000, 'ota')]
+                for path, name, address, size, digest, suffix in S.W.BANKS:
+                    assets[name] = (ROOT/'firmware'/f'{prefix}{suffix}.bin').read_bytes()
+                    specs.append((name, address, 'assets'))
+                receipt_name = f'wanted-waveshare-v{ver}.build.json'
+                receipt = dict(version=ver, filename=app_name, app_slot='ota0', app_offset='0x200000', maximum_app_bytes=0x570000,
+                               requested_features=[], bytes=len(app), app_sha256=S.sha(app), source_files={p:h for p,_,_,_,h,_ in S.W.BANKS})
+                current = dict(version=ver, source=dict(commit=COMMIT, fingerprints='release/'+receipt_name),
+                               firmware=dict(filename=app_name, app_slot='ota0', app_offset='0x200000', app_limit_bytes=0x570000,
+                                             requested_features=[], bytes=len(app), sha256=S.sha(app)),
+                               required_assets={p:dict(offset=hex(a), bytes=n, sha256=h) for p,_,a,n,h,_ in S.W.BANKS})
+                assets['current.json'] = S.encoded(current); assets[receipt_name] = S.encoded(receipt)
+                fs = [dict(id=n,url=n,bytes=len(assets[n]),sha256=S.sha(assets[n])) for n,_,_ in specs]
+                ps = [dict(file=n,sourceOffset=0,length=len(assets[n]),address=a,kind=k) for n,a,k in specs]
+                manifest = dict(schemaVersion=1, project=project, repository=repo, tag=tag, commit=COMMIT,
+                                source=dict(commit=COMMIT, fingerprints='release/'+receipt_name,
+                                            fingerprintsSha256=S.sha(assets[receipt_name]), currentSha256=S.sha(assets['current.json'])),
+                                releases=[dict(device='waveshare175c',version=ver,contract=S.W.CONTRACT,wantedLayout=1,files=fs,parts=ps,partitions=S.W.PARTITIONS)])
+                assets['flasher-release.json'] = S.encoded(manifest)
+                assets['FLASHER-SHA256SUMS'] = ''.join(S.sha(b)+'  '+n+'\n' for n,b in assets.items()).encode()
             else:
                 r = old[0]
                 major, minor, patch_number = S.version(r['version'])[:3]
@@ -125,6 +158,7 @@ class Provider:
         elif endpoint.startswith('commits/'):
             names=self.required_checks[repo]
             result={'total_count':len(names),'check_runs':[{'id':i+1,'name':name,'app':{'slug':'github-actions'},'head_sha':COMMIT,'status':'completed','conclusion':'success'} for i,name in enumerate(names)]}
+        elif endpoint == 'releases?per_page=20':result=[copy.deepcopy(self.meta[repo])]
         else:result=copy.deepcopy(self.meta[repo])
         if self.mutate:self.mutate(repo,endpoint,result)
         return result
@@ -153,12 +187,44 @@ class SyncTests(unittest.TestCase):
         row=next(x for x in status['projects'] if x['project']==project)
         self.assertNotEqual(row['state'],'current');return row
 
+    def test_wanted_published_development_channel_has_complete_installer(self):
+        repo=S.REPOSITORIES['wanted-dead-or-a-wild']
+        self.provider.meta[repo]['prerelease']=True
+        c,_,status=self.execute()
+        self.assertEqual(next(p for p in status['projects'] if p['project']=='wanted-dead-or-a-wild')['state'],'current')
+        wanted=next(r for r in c['releases'] if r['project']=='wanted-dead-or-a-wild')
+        self.assertEqual(wanted['status'],'Development build')
+        self.assertEqual(len(wanted['files']),14)
+        self.assertEqual(sum(p['kind']=='assets' for p in wanted['parts']),11)
+
+    def test_wanted_missing_bank_retains_previous_verified_release(self):
+        meta=self.provider.meta[S.REPOSITORIES['wanted-dead-or-a-wild']]
+        meta['assets']=[a for a in meta['assets'] if a['name']!='wanted-vs-body.bin']
+        c,_,status=self.execute()
+        self.assertIn('Missing release asset',self.blocked(status,'wanted-dead-or-a-wild')['message'])
+        self.assertEqual([r for r in c['releases'] if r['project']=='wanted-dead-or-a-wild'],
+                         [r for r in self.catalog['releases'] if r['project']=='wanted-dead-or-a-wild'])
+
+    def test_development_channel_cannot_be_enabled_for_other_projects(self):
+        c=copy.deepcopy(next(p for p in self.config['projects'] if p['project']=='stopwatch'))
+        c['channel']='development'
+        with self.assertRaisesRegex(S.Invalid,'Unsupported release channel'):
+            S.selected_release(self.provider,c)
+
+    def test_wanted_release_listing_chooses_highest_published_version(self):
+        c=next(p for p in self.config['projects'] if p['project']=='wanted-dead-or-a-wild')
+        meta=self.provider.meta[c['repository']]
+        class Listing:
+            def metadata(self,repo,endpoint):
+                return [dict(meta,tag_name='v0.2.999',draft=True),dict(meta,tag_name='v0.2.1'),meta]
+        self.assertEqual(S.selected_release(Listing(),c)['tag_name'],meta['tag_name'])
+
     def test_all_projects_advance_and_archive_every_previous_contract(self):
         c,blobs,status=self.execute()
         self.assertTrue(all(s['state']=='current' for s in status['projects']))
         for old in self.catalog['releases']:
             self.assertIn(old,c['recoveryReleases'])
-        self.assertEqual(len(c['releases']),len(self.catalog['releases']) + len({'blackjack', 'scenic-flight'} - {r['project'] for r in self.catalog['releases']}))
+        self.assertEqual(len(c['releases']),len(self.catalog['releases']) + len({'blackjack', 'scenic-flight', 'wanted-dead-or-a-wild'} - {r['project'] for r in self.catalog['releases']}))
         self.assertGreaterEqual(len(blobs),5)
         S.validate_files(ROOT,c,blobs,NODE)
 

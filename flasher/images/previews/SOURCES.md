@@ -11,3 +11,10 @@ The renderer places project captures into the original photographs in the device
 | Waveshare AMOLED 1.75C | Stopwatch | [Project gallery](https://github.com/xberenguer/stopwatch/blob/d323a2443ff1a0b6f49aeba3d614129e26b23dcb/previews/running-charcoal.png) |
 | StickS3 | Phoenix Link | [Actual play from the shared game renderer](https://github.com/xberenguer/phoenix-link-confucius-say/blob/62685af515d03d3eb88d374b8c51fe7d9122dee4/docs/media/gameplay/screens/primary/base-ready.png) |
 | Waveshare AMOLED 1.75C | Scenic Flight | Single frame from the [v0.1.142 renderer](https://github.com/xberenguer/scenic-flight/tree/1039421811c453158b9c79cd737f72742bdd0cd2) with its bald eagle model |
+
+### Wanted Dead or a Wild
+
+`wanted-dead-or-a-wild-waveshare175c.webp` is a lossless 466×466 conversion of
+[`docs/media/v0.2.18/reels-zero.png`](https://github.com/xberenguer/wanted-dead-or-a-wild/blob/22b10c97e6d3128c5826f593df32449cf1ddf64b/docs/media/v0.2.18/reels-zero.png),
+an actual native device framebuffer capture. The game pixels are unchanged.
+It shows the unfunded reels, not a simulated winning outcome.

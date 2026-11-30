@@ -6,14 +6,17 @@ Live at **[🌠🌌.ws/flasher](https://xn--sg8hhb.ws/flasher/)**. Static files 
 
 ## Releases
 
-The installer follows the newest **published stable GitHub release** for each configured project and device. It does not follow development commits, drafts or prereleases. Exact versions, source releases, validation status and last synchronization time appear on each project card; `catalog.json` is the authoritative list of offered artifacts.
+The installer follows published GitHub releases for each configured project and device. Seeder, Phoenix Link, Stopwatch, Blackjack and Scenic Flight require stable releases. Wanted explicitly follows its published development channel and includes the complete asset package. Drafts and untagged commits are excluded. Exact versions, source releases, validation status and last synchronization time appear on each project card; `catalog.json` is the authoritative list of offered artifacts.
 
 | Project | Device | Release source |
 |---|---|---|
 | Seeder Fork | StickS3 / K150 and Waveshare AMOLED 1.75C | [Seeder Fork releases](https://github.com/xberenguer/Seeder-Fork/releases) |
 | Phoenix Link / Confucius Say | StickS3 / K150 | [Phoenix releases](https://github.com/xberenguer/phoenix-link-confucius-say/releases) |
 | Stopwatch | Waveshare AMOLED 1.75C | [Stopwatch releases](https://github.com/xberenguer/stopwatch/releases) |
-| Blackjack Trainer | StickS3 / K150 (browser path: Preview) | [Blackjack releases](https://github.com/xberenguer/blackjack-trainer/releases) |
+| Blackjack Trainer | StickS3 / K150 and Waveshare AMOLED 1.75C | [Blackjack releases](https://github.com/xberenguer/blackjack-trainer/releases) |
+
+| Scenic Flight | Waveshare AMOLED 1.75C | [Scenic Flight releases](https://github.com/xberenguer/scenic-flight/releases) |
+| Wanted Dead or a Wild | Waveshare AMOLED 1.75C | [Wanted releases](https://github.com/xberenguer/wanted-dead-or-a-wild/releases) |
 
 A published release is not a claim of physical testing for that exact binary. Hardware results remain separately stated. Missing, invalid or incomplete upstream releases leave the previous verified files available with an explicit blocked/unavailable status. Checks older than 45 minutes are marked unconfirmed. Previews are not automatically promoted into stable installs.
 
@@ -134,3 +137,18 @@ The dedicated [Blackjack flash contract](BLACKJACK.md) adds the StickS3 and Wave
 The round target uses its existing 32 MiB factory map and application-only writes, with no installer authority over its private session tail.
 
 The Blackjack browser installation/migration path is **Preview** pending physical browser qualification. Native tests and device validation of the firmware do not qualify the browser transport. Automatic discovery uses the existing scheduled workflow; a failed release check retains the last signed offering.
+
+## Wanted installation
+
+Wanted includes its application, eleven graphics banks, the source-generated partition
+sector and OTA0 selector. The installer supports the recognized factory Waveshare,
+Voxel Flight and Wanted layouts. It writes and verifies the assets and application
+before committing boot metadata. Unchanged banks are skipped. The bootloader, NVS,
+calibration and Wanted/Blackjack private settings sectors remain outside these writes.
+
+Seeder, Stopwatch and Blackjack can also replace Wanted in the same application slot
+by restoring its factory layout while retaining the graphics banks and private journals. Scenic Flight requires its own
+verified layout. A layout change offers a recovery backup before writing. For a Wanted migration, that
+backup also captures its future settings area for restore only. It is never written
+during installation. Wanted's
+browser transaction tests use a fake loader; no new physical-browser test is implied.

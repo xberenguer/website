@@ -34,7 +34,7 @@ jobs:
           python-version: '3.12'
       - name: Install signing dependency
         run: python -m pip install cryptography==46.0.3
-      - name: Stage published stable releases
+      - name: Stage published firmware releases
         id: sync
         continue-on-error: true
         env:

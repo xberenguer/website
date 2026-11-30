@@ -3,6 +3,10 @@ import { validateBlackjack, isBlackjack, isBlackjackStick, blackjackInitializati
 import { readFlashFramed } from './flash-read.js';
 import { md5 } from './vendor/noble/legacy.js';
 import { bytesToHex } from './vendor/noble/utils.js';
+import { WANTED_PROJECT, WANTED_APP, WANTED_TABLE, WANTED_OTA, WANTED_STORE, WANTED_STORE_BYTES,
+  WANTED_TABLE_SHA256, STOCK_WAVESHARE_TABLE_SHA256,
+  WANTED_PARTITIONS, isWanted, isWantedMap, isStockWaveshareMap, validateWanted,
+  validWantedSelector, validateWantedApp, stockWaveshareTable, canSwitchFromWanted } from './wanted.js';
 
 export const sector = 4096;
 export const md5Hex = bytes => bytesToHex(md5(bytes));
@@ -12,9 +16,14 @@ export const roundUp = value => Math.ceil(value / sector) * sector;
 const integer = value => Number.isSafeInteger(value) && value >= 0;
 const erased = bytes => bytes.every(b => b === 255);
 const recoveryAuthorities = new WeakMap();
+const wantedAuthorities = new WeakMap();
 const voxelFlightTableSha256 = '71282a988ac14b25b9f7521929a33b6c86cd17f4a70e47b1bc6c34be248f96c8';
 const voxelFlightAppAddress = 0x10000;
 const voxelFlightAppCapacity = 0x500000;
+// Measured device boot prefixes, observed with the stock/Wanted and Voxel maps.
+// These are hardware compatibility checks, not firmware signature checks.
+const stockWaveshareBootMd5 = 'e92f95cea5a574a1e99450ab48c8e1ec';
+const voxelFlightBootMd5 = 'e4408f3b729475d4bd8ea51abc1fcd79';
 const encoder = new TextEncoder();
 const decoder = new TextDecoder('utf-8', { fatal: true });
 
@@ -85,12 +94,13 @@ export function voxelFlightAppRange(release, device) {
 }
 export function validateParts(release, device, files) {
   validateBlackjack(release, device, files);
+  const wanted = validateWanted(release,device);
   requireThat(release.device === device.id, 'Release and device do not match.');
   const scenicRange = release.project === 'scenic-flight' ? voxelFlightAppRange(release,device) : null;
   const parts = release.parts.map(p => {
     const source = files.get(p.file);
     requireThat(source instanceof Uint8Array && integer(p.sourceOffset) && integer(p.length) && p.length > 0 && p.sourceOffset + p.length <= source.length, 'Invalid firmware slice.');
-    requireThat(scenicRange || permittedRange(device, p.address, roundUp(p.length)), 'Firmware would touch a protected or unsupported region.');
+    requireThat(wanted || scenicRange || permittedRange(device, p.address, roundUp(p.length)), 'Firmware would touch a protected or unsupported region.');
     const data = source.slice(p.sourceOffset, p.sourceOffset + p.length);
     if (p.kind === 'application' || p.kind === 'bootloader') {
       requireThat(data.length > 256 && data[0] === 0xe9 && data[12] === 9 && data[13] === 0, 'Firmware is not an ESP32-S3 application/bootloader.');
@@ -100,8 +110,33 @@ export function validateParts(release, device, files) {
   const sorted = [...parts].sort((a,b) => a.address - b.address);
   requireThat(sorted.every((p,i) => !i || p.address >= sorted[i-1].address + roundUp(sorted[i-1].length)), 'Firmware slices overlap.');
   if (isBlackjackStick(release)) requireThat(samePartitions(parsePartitions(parts.find(p => p.kind === 'partitions').data,device.flashBytes),release.partitions), 'Blackjack binary partition table differs.');
-  if (device.id === 'waveshare175c') requireThat(parts.length === 1 && parts[0].address === (scenicRange?.address ?? 0x200000) && parts[0].kind === 'application', 'Waveshare requires an application-only image.');
+  if (wanted) {
+    validateWantedApp(parts.find(p => p.address === WANTED_APP).data,release);
+    requireThat(samePartitions(parsePartitions(parts.find(p => p.address === WANTED_TABLE).data,device.flashBytes),WANTED_PARTITIONS), 'Wanted binary partition table differs.');
+    requireThat(validWantedSelector(parts.find(p => p.address === WANTED_OTA).data), 'Invalid Wanted OTA0 selector.');
+  } else if (device.id === 'waveshare175c') requireThat(parts.length === 1 && parts[0].address === (scenicRange?.address ?? 0x200000) && parts[0].kind === 'application', 'Waveshare requires an application-only image.');
   return parts;
+}
+function wantedPath(release,device,rows,digest) {
+  if (device.id !== 'waveshare175c') return null;
+  if (isWantedMap(rows,digest)) {
+    if (isWanted(release)) return 'update';
+    if (canSwitchFromWanted(release,device)) return 'switch';
+  } else if (isWanted(release) && ((digest===STOCK_WAVESHARE_TABLE_SHA256&&isStockWaveshareMap(rows)) || digest === voxelFlightTableSha256)) {
+    return 'migrate';
+  }
+  return null;
+}
+function allowedWantedBoot(digest,tableSha256) {
+  // A transition back to stock retains either previously approved bootloader.
+  return digest===voxelFlightBootMd5 || (tableSha256!==voxelFlightTableSha256&&digest===stockWaveshareBootMd5);
+}
+async function wantedBootMd5(loader) {
+  return (await loader.flashMd5sum(0,WANTED_TABLE)).toLowerCase();
+}
+function guardExistingNvs(rows,parts,message) {
+  requireThat(!rows.some(r => r.type === 1 && r.subtype === 2
+    && parts.some(p => p.address < r.offset+r.size && r.offset < p.address+roundUp(p.length))),message);
 }
 export async function fetchFiles(release, fetcher = fetch, notify = () => {}, listener = () => {}) {
   const files = new Map();
@@ -158,14 +193,19 @@ export async function readVerified(loader, address, length, progress = () => {},
 }
 // Metadata is a backup recommendation only; it never grants write authority.
 export async function inspectInstallation(loader, release, device, catalog, listener = () => {}) {
+  validateWanted(release,device);
   const table=await readVerified(loader,0x8000,sector,()=>{},listener);
   const rows=parsePartitions(table,device.flashBytes);const matchingMap=samePartitions(rows,release.partitions);
   const tableSha256=await sha256(table);
   const voxelFlightLayout=!!voxelFlightAppRange(release,device)&&tableSha256===voxelFlightTableSha256;
+  const path=wantedPath(release,device,rows,tableSha256);
+  const bootIncompatible=!!path&&!allowedWantedBoot(await wantedBootMd5(loader),tableSha256);
+  const wanted=bootIncompatible?null:path;
   let currentProject=null;
-  if(matchingMap){
+  if(matchingMap||wanted){
     const app=release.parts.find(p=>p.kind==='application');
-    const header=await readVerified(loader,app.address,sector,()=>{},listener);
+    const address=wanted==='migrate'&&tableSha256===voxelFlightTableSha256?voxelFlightAppAddress:app.address;
+    const header=await readVerified(loader,address,sector,()=>{},listener);
     if(header[0]===0xe9&&bytesToHex(header.subarray(32,36))==='3254cdab'){
       const raw=header.subarray(80,112);const end=raw.indexOf(0);const name=raw.subarray(0,end<0?raw.length:end);
       if(name.every(b=>b>=32&&b<=126)){
@@ -173,15 +213,20 @@ export async function inspectInstallation(loader, release, device, catalog, list
         if(['stardust-sticks3','stardust-waveshare175c'].includes(projectName))currentProject='blackjack';
         else if(projectName==='stopwatch-firmware')currentProject='stopwatch';
         else if(projectName==='scenic-flight-waveshare')currentProject='scenic-flight';
+        else if(projectName==='wanted-waveshare')currentProject=WANTED_PROJECT;
         else if(projectName==='arduino-lib-builder'){
+          if(wanted==='switch'||wanted==='update')currentProject='seeder';
           const candidates=new Set(catalog.releases.filter(r=>r.device===device.id&&['seeder','phoenix'].includes(r.project)&&samePartitions(rows,r.partitions)).map(r=>r.project));
           if(candidates.size===1)currentProject=[...candidates][0];
         }
       }
     }
   }
-  const reason=voxelFlightLayout?'voxel-flight':!matchingMap?'layout':currentProject&&currentProject!==release.project?'project':!currentProject?'unknown':null;
-  return {matchingMap,voxelFlightLayout,currentProject,reason,tableSha256};
+  const compatible=(!isWanted(release)&&matchingMap)||wanted==='update';
+  const reason=voxelFlightLayout?'voxel-flight':!compatible?'layout':currentProject&&currentProject!==release.project?'project':!currentProject?'unknown':null;
+  return {matchingMap,voxelFlightLayout,currentProject,reason,tableSha256,
+    wantedCompatible:!!wanted,wantedMigration:wanted==='migrate'||wanted==='switch',
+    wantedLayout:wanted==='switch'||wanted==='update',wantedBootIncompatible:bootIncompatible};
 }
 
 export async function prepare(loader, release, device, identity, files, progress = () => {}, listener = () => {}, options = { backup: true }) {
@@ -195,13 +240,34 @@ export async function prepare(loader, release, device, identity, files, progress
   const tableSha256 = await sha256(table);
   const alternateRange = voxelFlightAppRange(release,device);
   const voxelFlightLayout = !!alternateRange && tableSha256 === voxelFlightTableSha256;
-  observe(listener,{type:'log',source:'CHECK',message:`Partition table checked · ${voxelFlightLayout?'Voxel Flight layout, app only':matchingMap?'matching layout':'different layout'}`});
+  const wanted=wantedPath(release,device,rows,tableSha256);
+  const bootMd5=wanted?await wantedBootMd5(loader):null;
+  if(wanted)requireThat(allowedWantedBoot(bootMd5,tableSha256),'Unrecognized retained Waveshare bootloader. No flash was written.');
+  const layoutMessage=wanted==='migrate'?'approved Wanted migration':wanted?'verified Wanted layout':voxelFlightLayout?'Voxel Flight layout, app only':matchingMap?'matching layout':'different layout';
+  observe(listener,{type:'log',source:'CHECK',message:`Partition table checked · ${layoutMessage}`});
   if (release.project === 'scenic-flight') requireThat(voxelFlightLayout && matchingMap, 'Scenic Flight requires the verified Voxel Flight partition table.');
-  if (device.id === 'waveshare175c') requireThat(matchingMap || voxelFlightLayout, 'Factory partition map differs. This release does not support the connected Waveshare partition layout.');
+  if (device.id === 'waveshare175c') requireThat((!isWanted(release)&&matchingMap) || voxelFlightLayout || wanted, 'Factory partition map differs. This release does not support the connected Waveshare partition layout.');
   if (voxelFlightLayout) parts = [{...parts[0],address:alternateRange.address}];
+  if (isWanted(release)||wanted==='switch') {
+    // The layout grant is narrow enough to reject even a caller-supplied payload
+    // that bypassed the normal signed download pipeline.
+    for (const part of parts) {
+      const file = release.files.find(f => f.id === part.file);
+      requireThat(await sha256(part.data) === file.sha256, `Wanted operation payload checksum differs for ${file.id}.`);
+    }
+  }
+  if (wanted==='update') {
+    parts=parts.filter(p=>p.address!==WANTED_TABLE);
+  } else if (wanted==='switch') {
+    const data=stockWaveshareTable();
+    requireThat(await sha256(data)===STOCK_WAVESHARE_TABLE_SHA256,'Stock Waveshare table generation differs.');
+    parts.push({address:WANTED_TABLE,length:data.length,kind:'partitions',data},
+      {address:WANTED_OTA,length:8192,kind:'ota',data:new Uint8Array(8192).fill(255)});
+  }
+  if (wanted) guardExistingNvs(rows,parts,'Wanted layout operation would overlap existing NVS.');
   if (isBlackjack(release)) {
     parts = matchingMap ? parts.filter(p => p.kind === 'application') : [...parts,...blackjackInitializations(release,rows)];
-    requireThat(!rows.filter(r => r.type === 1 && r.subtype === 2).some(r => parts.some(p => p.address < r.offset+r.size && r.offset < p.address+roundUp(p.length))), 'Blackjack installation would overlap existing NVS. Use manual recovery.');
+    guardExistingNvs(rows,parts,'Blackjack installation would overlap existing NVS. Use manual recovery.');
   }
   const changed = [];
   for (const part of parts) {
@@ -211,7 +277,8 @@ export async function prepare(loader, release, device, identity, files, progress
     observe(listener,{type:'log',source:'CHECK',message:`${part.kind} @ ${hexAddress(part.address)} · ${part.data.length} bytes · ${differs?'update required':'already matches; skipped'}`});
   }
   const ranges = [];const captureBackup=voxelFlightLayout||options.backup!==false;
-  const backupBytes=changed.reduce((n,p)=>n+roundUp(p.data.length),0);let backedUp=0;
+  const preserveStore=wanted==='migrate'&&captureBackup;
+  const backupBytes=changed.reduce((n,p)=>n+roundUp(p.data.length),preserveStore?WANTED_STORE_BYTES:0);let backedUp=0;
   for (let i = 0; i < changed.length; i++) {
     const part = changed[i];const length=roundUp(part.data.length);
     let before=null,after,md5;
@@ -232,10 +299,50 @@ export async function prepare(loader, release, device, identity, files, progress
     after.set(part.data);
     ranges.push({address:part.address,before,after,...(before?{sha256:await sha256(before)}:{}),md5,kind:part.kind});
   }
-  const plan = { identity: { ...identity }, release: release.id, device: device.id, tableSha256, replacingMap: !matchingMap&&!voxelFlightLayout, backupCaptured:captureBackup, ranges };
-  recoveryAuthorities.set(plan, voxelFlightLayout?[alternateRange]:recoveryAuthority(release,device));
-  observe(listener,{type:'log',source:captureBackup?'BACKUP':'CHECK',level:'success',message:captureBackup?`${ranges.length} changed ranges backed up and verified · ${backupBytes} bytes. No flash written.`:`${ranges.length} changed ranges checked. Recovery backup skipped; no flash written.`});
+  if(preserveStore){
+    const before=await readVerified(loader,WANTED_STORE,WANTED_STORE_BYTES,p=>{
+      observe(listener,{type:'progress',phase:'backup',label:'Capturing prior storage for recovery',
+        id:`Recovery only @ ${hexAddress(WANTED_STORE)}`,done:Math.round(p*WANTED_STORE_BYTES),
+        total:WANTED_STORE_BYTES,overallDone:backedUp+Math.round(p*WANTED_STORE_BYTES),overallTotal:backupBytes});
+    },listener);
+    ranges.push({address:WANTED_STORE,before,after:before,sha256:await sha256(before),md5:md5Hex(before),
+      kind:'prior storage',backupOnly:true});
+  }
+  const plan = { identity: { ...identity }, release: release.id, device: device.id, tableSha256, replacingMap: wanted?wanted!=='update':!matchingMap&&!voxelFlightLayout, backupCaptured:captureBackup, ranges };
+  const authority=wanted?parts.map(p=>({address:p.address,length:roundUp(p.length)})):voxelFlightLayout?[alternateRange]:recoveryAuthority(release,device);
+  if(preserveStore)authority.push({address:WANTED_STORE,length:WANTED_STORE_BYTES});
+  recoveryAuthorities.set(plan,authority);
+  if(wanted)wantedAuthorities.set(plan,{mode:wanted,tableSha256,bootMd5});
+  const extra=preserveStore?' plus prior storage for recovery':'';
+  observe(listener,{type:'log',source:captureBackup?'BACKUP':'CHECK',level:'success',message:captureBackup?`${changed.length} changed ranges backed up and verified${extra} · ${backupBytes} bytes. No flash written.`:`${ranges.length} changed ranges checked. Recovery backup skipped; no flash written.`});
   return plan;
+}
+
+function wantedRecovery(release,device,tableSha256) {
+  if (validateWanted(release,device)) {
+    requireThat(/^[0-9a-f]{64}$/.test(tableSha256),'Invalid Wanted recovery base table digest.');
+    const mode=tableSha256===WANTED_TABLE_SHA256?'update':'migrate';
+    const authority=release.parts.filter(p=>mode==='migrate'||p.address!==WANTED_TABLE)
+      .map(p=>({address:p.address,length:roundUp(p.length)}));
+    if(mode==='migrate')authority.push({address:WANTED_STORE,length:WANTED_STORE_BYTES});
+    return {mode,tableSha256,authority};
+  }
+  if (tableSha256===WANTED_TABLE_SHA256 && canSwitchFromWanted(release,device)) {
+    return {mode:'switch',tableSha256,authority:[
+      {address:WANTED_APP,length:roundUp(release.parts[0].length)},
+      {address:WANTED_TABLE,length:4096}, {address:WANTED_OTA,length:8192}
+    ]};
+  }
+  return null;
+}
+async function checkWantedRecoveryTable(ranges,device,wanted) {
+  if (wanted.mode==='update') return;
+  const data=ranges.find(r=>r.address===WANTED_TABLE)?.before;
+  requireThat(data instanceof Uint8Array && await sha256(data)===wanted.tableSha256,'Wanted recovery requires its verified original partition table.');
+  const rows=parsePartitions(data,device.flashBytes);
+  const expected=wanted.mode==='switch'?isWantedMap(rows,wanted.tableSha256):
+    (wanted.tableSha256===STOCK_WAVESHARE_TABLE_SHA256&&isStockWaveshareMap(rows))||wanted.tableSha256===voxelFlightTableSha256;
+  requireThat(expected,'Unsupported original table in Wanted recovery.');
 }
 
 const backupMagic = encoder.encode('BFLASH1\0');
@@ -261,12 +368,13 @@ export async function decodeBackup(bytes, catalog) {
     .find(r => r.id === manifest.release && r.device === manifest.device);
   const alternate = release && device ? voxelFlightAppRange(release,device) : null;
   const usesAlternate = !!alternate && manifest.tableSha256 === voxelFlightTableSha256;
-  const authority = usesAlternate ? [alternate] : release && device ? recoveryAuthority(release,device) : [];
+  const wanted = release && device ? wantedRecovery(release,device,manifest.tableSha256) : null;
+  const authority = wanted?.authority ?? (usesAlternate ? [alternate] : release && device ? recoveryAuthority(release,device) : []);
   requireThat(manifest.format === 1 && device && release && Array.isArray(manifest.ranges) && manifest.ranges.length > 0 && manifest.ranges.length <= authority.length, 'Unsupported recovery file.');
   validateIdentity(manifest.identity, device);
   let at = 12+size; const used = new Set(); const ranges = [];
   for (const r of manifest.ranges) {
-    requireThat(integer(r.address) && integer(r.length) && !used.has(r.address) && authority.some(p => p.address === r.address && p.length === r.length) && (usesAlternate || permittedRange(device,r.address,r.length) || (isBlackjackStick(release) && r.address === 0x7f0000 && r.length === 0x2000)), 'Recovery file requests an unsupported address.');
+    requireThat(integer(r.address) && integer(r.length) && !used.has(r.address) && authority.some(p => p.address === r.address && p.length === r.length) && (wanted || usesAlternate || permittedRange(device,r.address,r.length) || (isBlackjackStick(release) && r.address === 0x7f0000 && r.length === 0x2000)), 'Recovery file requests an unsupported address.');
     used.add(r.address);
     requireThat(at+r.length <= bytes.length, 'Truncated recovery data.');
     const before = bytes.slice(at,at+r.length); at += r.length;
@@ -276,6 +384,10 @@ export async function decodeBackup(bytes, catalog) {
   requireThat(at === bytes.length, 'Unexpected recovery data.');
   const plan = { ...manifest, ranges };
   recoveryAuthorities.set(plan,authority);
+  if(wanted){
+    await checkWantedRecoveryTable(ranges,device,wanted);
+    wantedAuthorities.set(plan,wanted);
+  }
   return plan;
 }
 
@@ -299,10 +411,40 @@ export async function writeRanges(loader, ranges, field, progress = () => {}, li
     observe(listener,{type:'progress',phase:'verify',label:phase==='rollback'?'Verifying automatic recovery':phase==='restore'?'Verifying restored flash':'Verifying written flash',id,done:1,total:1,unit:'ranges',overallDone:verified,overallTotal:totalBytes});
   }
 }
+// Boot metadata is committed only after every asset and application change
+// is written and verified. Apply the same ordering to recovery.
+async function writeWantedRanges(loader,ranges,field,progress,listener,phase,attempt=()=>{}) {
+  const groups=[
+    ranges.filter(r=>r.address!==WANTED_APP&&r.address!==WANTED_TABLE&&r.address!==WANTED_OTA),
+    ranges.filter(r=>r.address===WANTED_APP),
+    ranges.filter(r=>r.address===WANTED_TABLE),
+    ranges.filter(r=>r.address===WANTED_OTA)
+  ];
+  const total=ranges.reduce((n,r)=>n+r[field].length,0);let completed=0;
+  for(const group of groups){
+    if(!group.length)continue;
+    const size=group.reduce((n,r)=>n+r[field].length,0);
+    attempt(group);
+    await writeRanges(loader,group,field,p=>progress((completed+p*size)/total),event=>{
+      if(event.type==='progress'&&typeof event.overallDone==='number'){
+        observe(listener,{...event,overallDone:completed+event.overallDone,overallTotal:total});
+      }else observe(listener,event);
+    },phase);
+    completed+=size;
+  }
+}
+function checkWantedRanges(plan,field) {
+  const authority=recoveryAuthorities.get(plan);
+  const addresses=new Set(plan.ranges.map(r=>r.address));
+  requireThat(addresses.size===plan.ranges.length && plan.ranges.every(r=>r[field] instanceof Uint8Array
+    && authority?.some(p=>p.address===r.address&&p.length===r[field].length)),'Invalid Wanted flash ranges.');
+}
 export async function installTransaction(loader, plan, identify, progress = () => {}, listener = () => {}) {
   observe(listener,{type:'progress',phase:'check',label:'Rechecking device and flash before writing'});
   checkSameDevice(await identify(), plan.identity);
-  if (plan.device==='waveshare175c' && plan.ranges.some(r=>r.address===voxelFlightAppAddress)) {
+  const wanted=wantedAuthorities.get(plan);
+  if(wanted)checkWantedRanges(plan,'after');
+  else if (plan.device==='waveshare175c' && plan.ranges.some(r=>r.address===voxelFlightAppAddress)) {
     const [range]=plan.ranges;
     const authority=recoveryAuthorities.get(plan);
     requireThat(plan.ranges.length===1 && authority?.length===1
@@ -310,14 +452,21 @@ export async function installTransaction(loader, plan, identify, progress = () =
       && range.before instanceof Uint8Array && range.before.length===range.after.length
       && md5Hex(range.before)===range.md5 && plan.tableSha256===voxelFlightTableSha256,
       'A verified Voxel Flight application backup is required.');
+  } else if(plan.device==='waveshare175c'){
+    requireThat(plan.ranges.every(r=>permittedRange({id:plan.device,flashBytes:plan.identity.capacity},r.address,r.after.length)),
+      'Waveshare install requests an unsupported address.');
   }
   // Detect an unexpected mutation between preparing and writing. No write on failure.
   for (const r of plan.ranges) requireThat((await loader.flashMd5sum(r.address,r.after.length)).toLowerCase() === r.md5, 'Flash changed after preparation. Prepare a new installation.');
   const currentTable = await readVerified(loader,0x8000,sector,()=>{},listener);
   requireThat(await sha256(currentTable) === plan.tableSha256, 'Partition table changed after preparation.');
+  if(wanted)requireThat(wanted.bootMd5===await wantedBootMd5(loader),'Waveshare bootloader changed after preparation.');
   observe(listener,{type:'log',source:'CHECK',level:'success',message:'Same device, prepared ranges and partition table verified. Starting bounded writes.'});
+  const attempted=[];
   try {
-    await writeRanges(loader,plan.ranges,'after',p => progress('Installing',p),listener);
+    const report=p=>progress('Installing',p);
+    if(wanted)await writeWantedRanges(loader,plan.ranges.filter(r=>r.address!==WANTED_STORE),'after',report,listener,'write',group=>attempted.push(...group));
+    else await writeRanges(loader,plan.ranges,'after',report,listener);
     return { installed:true };
   } catch (error) {
     const recoverable=plan.ranges.every(r=>r.before instanceof Uint8Array);
@@ -325,7 +474,9 @@ export async function installTransaction(loader, plan, identify, progress = () =
     if(!recoverable)throw new Error('Installation stopped without a recovery backup. Reconnect in flashing mode and retry the installation. '+error.message);
     try {
       checkSameDevice(await identify(),plan.identity);
-      await writeRanges(loader,plan.ranges,'before',p => progress('Restoring previous firmware',p),listener,'rollback');
+      const report=p=>progress('Restoring previous firmware',p);
+      if(wanted)await writeWantedRanges(loader,attempted,'before',report,listener,'rollback');
+      else await writeRanges(loader,plan.ranges,'before',report,listener,'rollback');
       return { installed:false, restored:true, error };
     } catch {
       throw new Error('Installation stopped and automatic recovery could not be verified. Keep the saved recovery file, reconnect in flashing mode and use Restore backup.');
@@ -336,13 +487,27 @@ export async function restoreTransaction(loader, plan, device, identify, progres
   validateIdentity(plan.identity,device);
   checkSameDevice(await identify(),plan.identity);
   const authority=recoveryAuthorities.get(plan);
+  const wanted=wantedAuthorities.get(plan);
   const usesAlternate=device.id==='waveshare175c' && authority?.length===1 && authority[0].address===voxelFlightAppAddress;
-  requireThat(plan.ranges.length > 0 && plan.ranges.every(r => authority?.some(p => p.address === r.address && p.length === r.before.length) && (usesAlternate || permittedRange(device,r.address,r.before.length) || (device.id === 'sticks3' && r.address === 0x7f0000 && r.before.length === 0x2000)) && md5Hex(r.before) === r.md5), 'Invalid recovery ranges.');
+  if(wanted)checkWantedRanges(plan,'before');
+  requireThat(plan.ranges.length > 0 && plan.ranges.every(r => authority?.some(p => p.address === r.address && p.length === r.before.length) && (wanted || usesAlternate || permittedRange(device,r.address,r.before.length) || (device.id === 'sticks3' && r.address === 0x7f0000 && r.before.length === 0x2000)) && md5Hex(r.before) === r.md5), 'Invalid recovery ranges.');
   if (usesAlternate) {
     const table=await readVerified(loader,0x8000,sector,()=>{},listener);
     requireThat(await sha256(table)===voxelFlightTableSha256, 'The Voxel Flight partition layout changed. No recovery data was written.');
   }
+  if(wanted){
+    await checkWantedRecoveryTable(plan.ranges,device,wanted);
+    requireThat(allowedWantedBoot(await wantedBootMd5(loader),wanted.tableSha256),'Unrecognized retained Waveshare bootloader. No recovery data was written.');
+    const table=await readVerified(loader,WANTED_TABLE,sector,()=>{},listener);
+    const digest=await sha256(table);
+    const targetDigest=wanted.mode==='switch'?STOCK_WAVESHARE_TABLE_SHA256:WANTED_TABLE_SHA256;
+    let damaged=false;
+    try{parsePartitions(table,device.flashBytes);}catch{damaged=true;}
+    requireThat(digest===wanted.tableSha256 || digest===targetDigest
+      || (damaged && wanted.mode!=='update'),'The partition layout changed. No Wanted recovery data was written.');
+  }
   observe(listener,{type:'log',source:'CHECK',level:'success',message:'Recovery identity, range authority and backup checksums accepted.'});
   // Ordinary recovery also handles prior releases that changed the table itself.
-  await writeRanges(loader,plan.ranges,'before',progress,listener,'restore');
+  if(wanted)await writeWantedRanges(loader,plan.ranges,'before',progress,listener,'restore');
+  else await writeRanges(loader,plan.ranges,'before',progress,listener,'restore');
 }

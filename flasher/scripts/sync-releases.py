@@ -1,5 +1,8 @@
 #!/usr/bin/env python3
-"""Stage bounded, verified stable GitHub releases for all configured projects.
+"""Stage bounded, verified GitHub firmware releases for configured projects.
+
+Wanted explicitly follows its published development channel; all other projects
+require stable releases. No release is installed without its complete contract.
 
 --check never writes. --stage writes only a NEW external staging directory;
 the caller applies and deploys it after running the installer regression tests.
@@ -32,12 +35,16 @@ spec.loader.exec_module(P)
 spec_bj = importlib.util.spec_from_file_location('blackjack_image_contract', HERE/'sync-blackjack.py')
 BJ = importlib.util.module_from_spec(spec_bj)
 spec_bj.loader.exec_module(BJ)
+spec_w = importlib.util.spec_from_file_location('wanted_image_contract', HERE/'sync-wanted.py')
+W = importlib.util.module_from_spec(spec_w)
+spec_w.loader.exec_module(W)
 Invalid = P.Invalid
 need = P.need
 sha = P.sha
 REPOSITORIES = {'seeder': 'xberenguer/Seeder-Fork', 'phoenix': P.REPO,
                 'stopwatch': 'xberenguer/stopwatch', 'blackjack':'xberenguer/blackjack-trainer',
-                'scenic-flight': 'xberenguer/scenic-flight'}
+                'scenic-flight': 'xberenguer/scenic-flight',
+                'wanted-dead-or-a-wild': 'xberenguer/wanted-dead-or-a-wild'}
 SCENIC_PROJECT = {'id': 'scenic-flight', 'name': 'Scenic Flight', 'category': 'Games',
                   'summary': 'Hands-off flight through seeded landscapes.',
                   'url': 'https://xberenguer.github.io/scenic-flight/'}
@@ -76,8 +83,8 @@ def version(value, device=None):
     return tuple(map(int, digits))
 
 
-def release_metadata(meta, repo):
-    need(isinstance(meta, dict) and meta.get('draft') is False and meta.get('prerelease') is False,
+def release_metadata(meta, repo, allow_prerelease=False):
+    need(isinstance(meta, dict) and meta.get('draft') is False and (meta.get('prerelease') is False or (allow_prerelease and meta.get('prerelease') is True)),
          'Only published stable releases are eligible')
     tag = meta.get('tag_name')
     need(isinstance(tag, str) and re.fullmatch(r'v\d+\.\d+\.\d+(?:-ports\.\d+)?', tag), 'Unsupported stable release tag')
@@ -102,8 +109,23 @@ def release_metadata(meta, repo):
     return tag
 
 
+def selected_release(provider, config):
+    # Only Wanted opts into development builds. Never silently promote another
+    # project's prerelease or skip a newer incomplete Wanted package.
+    if config.get('channel') is None:
+        return provider.metadata(config['repository'], 'releases/latest')
+    need(config['project'] == 'wanted-dead-or-a-wild' and config['adapter'] == 'wanted'
+         and config['channel'] == 'development', 'Unsupported release channel')
+    rows = provider.metadata(config['repository'], 'releases?per_page=20')
+    need(isinstance(rows, list) and len(rows) <= 20, 'Invalid development release listing')
+    eligible = [r for r in rows if r.get('draft') is False and
+                re.fullmatch(r'v\d+\.\d+\.\d+', r.get('tag_name', ''))]
+    need(bool(eligible), 'No published Wanted development release')
+    return max(eligible, key=lambda r:version(r['tag_name'][1:]))
+
+
 def release_pin(meta):
-    return {k:meta.get(k) for k in ('id','tag_name','published_at','target_commitish')} | {
+    return {k:meta.get(k) for k in ('id','tag_name','published_at','target_commitish','draft','prerelease')} | {
         'assets':sorted([{k:a.get(k) for k in ('id','name','size','digest','browser_download_url')}
                          for a in meta.get('assets', [])], key=lambda a:a['name'])}
 
@@ -111,7 +133,7 @@ def release_pin(meta):
 class GitHub:
     def metadata(self, repo, endpoint):
         need(repo in REPOSITORIES.values(), 'Unconfigured GitHub repository')
-        need(re.fullmatch(r'(?:releases/latest|releases/tags/[A-Za-z0-9._-]+|git/ref/tags/[A-Za-z0-9._-]+|git/tags/[0-9a-f]{40}|commits/[0-9a-f]{40}/check-runs\?per_page=100)', endpoint), 'Unsafe GitHub endpoint')
+        need(re.fullmatch(r'(?:releases/latest|releases\?per_page=20|releases/tags/[A-Za-z0-9._-]+|git/ref/tags/[A-Za-z0-9._-]+|git/tags/[0-9a-f]{40}|commits/[0-9a-f]{40}/check-runs\?per_page=100)', endpoint), 'Unsafe GitHub endpoint')
         request = urllib.request.Request('https://api.github.com/repos/'+repo+'/'+endpoint,
             headers={'Accept':'application/vnd.github+json','User-Agent':'Firmware-Flasher-Sync/2',
                      'X-GitHub-Api-Version':'2022-11-28'})
@@ -294,6 +316,7 @@ def scenic_releases(config, meta, commit, provider):
 
 def adapter_releases(config, meta, commit, provider, old):
     if config['adapter'] == 'scenic-flight': return scenic_releases(config,meta,commit,provider)
+    if config['adapter'] == 'wanted': return W.releases(SimpleNamespace(**globals()),config,meta,commit,provider)
     if config['adapter'] == 'blackjack': return BJ.releases(SimpleNamespace(**globals()),config,meta,commit,provider)
     if config['adapter'] == 'manifest': return manifest_releases(config,meta,commit,provider,old)
     repo=config['repository']; tag=meta['tag_name']
@@ -329,6 +352,14 @@ def apply_entries(catalog, entries):
     result=copy.deepcopy(catalog)
     for new in entries:
         slots=[(i,r) for i,r in enumerate(result['releases']) if r['project'] == new['project'] and r['device'] == new['device']]
+        if not slots and new['project'] == 'wanted-dead-or-a-wild':
+            need(new['device'] == 'waveshare175c' and
+                 not any(p['id'] == W.PROJECT['id'] for p in result['projects']) and
+                 not any(r['project'] == W.PROJECT['id'] for r in result.get('recoveryReleases', [])),
+                 'Partial Wanted bootstrap is not allowed')
+            result['projects'].append(copy.deepcopy(W.PROJECT))
+            result['releases'].append(copy.deepcopy(new))
+            continue
         if not slots and new['project'] == 'scenic-flight':
             need(not any(p['id'] == 'scenic-flight' for p in result['projects'])
                  and not any(r['project'] == 'scenic-flight' for r in result.get('recoveryReleases', [])),
@@ -421,13 +452,18 @@ def validate_files(root, catalog, blobs, node):
                 need(len(b) == f['bytes'] and sha(b) == f['sha256'],'Firmware hash/size differs from catalog')
                 if candidate.exists(): need(candidate.read_bytes() == b,'Immutable firmware filename already differs')
                 if f['url'] not in paths:
-                    q=p/str(len(paths)); q.write_bytes(b); paths[f['url']]=str(q)
+                    # Existing immutable files can be rechecked in-place by Node.
+                    # Avoid copying the complete recovery archive for every contract check.
+                    if candidate.exists(): q=candidate
+                    else:
+                        q=p/str(len(paths)); q.write_bytes(b)
+                    paths[f['url']]=str(q)
         (p/'input.json').write_bytes(encoded({'catalog':catalog,'paths':paths}))
         code="""import fs from 'node:fs/promises';import{pathToFileURL}from'node:url';
-const [root,input]=process.argv.slice(1);const{validateParts,parsePartitions,samePartitions}=await import(pathToFileURL(root+'/core.js'));
+const [root,input]=process.argv.slice(1);const{validateParts,parsePartitions,samePartitions,sha256}=await import(pathToFileURL(root+'/core.js'));
 const{validateCatalog}=await import(pathToFileURL(root+'/release-status.js'));
 const{catalog,paths}=JSON.parse(await fs.readFile(input,'utf8'));validateCatalog(catalog);for(const r of [...catalog.releases,...(catalog.recoveryReleases||[])]){
-const d=catalog.devices.find(d=>d.id===r.device);const files=new Map();for(const f of r.files)files.set(f.id,new Uint8Array(await fs.readFile(paths[f.url])));
+const d=catalog.devices.find(d=>d.id===r.device);const files=new Map();for(const f of r.files){const b=new Uint8Array(await fs.readFile(paths[f.url]));if(b.length!==f.bytes||await sha256(b)!==f.sha256)throw Error('Firmware changed during validation');files.set(f.id,b);}
 const parts=validateParts(r,d,files);const t=parts.find(p=>p.kind==='partitions');if(t&&!samePartitions(parsePartitions(t.data,d.flashBytes),r.partitions))throw Error('Binary partition table differs');}
 """
         r=subprocess.run([node,'--input-type=module','-e',code,str(root),str(p/'input.json')],capture_output=True,timeout=120)
@@ -446,22 +482,22 @@ def sync(root, config, provider, node):
         need(REPOSITORIES.get(project) == repo,'Unexpected configured repository')
         status={'project':project,'repository':repo,'tag':None,'releaseUrl':None,'state':'unavailable','message':''}
         try:
-            meta=provider.metadata(repo,'releases/latest'); tag=release_metadata(meta,repo)
+            meta=selected_release(provider,c); tag=release_metadata(meta,repo,allow_prerelease=project=='wanted-dead-or-a-wild' and c.get('channel')=='development')
             status.update(tag=tag,releaseUrl=meta['html_url'],state='blocked')
             pinned=provider.metadata(repo,'releases/tags/'+tag)
             need(release_pin(meta) == release_pin(pinned),'Latest/tag release identity differs')
             commit=source_commit(provider,repo,tag)
             successful_checks(provider,repo,commit,c.get('requiredChecks',[]))
             old={r['device']:r for r in updated['releases'] if r['project'] == project}
-            need(set(old) == set(c['devices']) or (project in {'blackjack', 'scenic-flight'} and set(old).issubset(c['devices'])),'Configured devices differ from catalog')
+            need(set(old) == set(c['devices']) or (project in {'blackjack', 'scenic-flight', 'wanted-dead-or-a-wild'} and set(old).issubset(c['devices'])),'Configured devices differ from catalog')
             entries,data=adapter_releases(c,meta,commit,provider,old)
             proposed=apply_entries(updated,entries)
             validate_files(root,proposed,{**blobs,**data},node)
-            final=provider.metadata(repo,'releases/latest'); final_tag=provider.metadata(repo,'releases/tags/'+tag)
+            final=selected_release(provider,c); final_tag=provider.metadata(repo,'releases/tags/'+tag)
             need(release_pin(meta) == release_pin(final) == release_pin(final_tag),'Release assets changed during verification')
             need(source_commit(provider,repo,tag) == commit,'Source tag changed during verification')
             updated=proposed; blobs.update(data)
-            status.update(state='current',message='Latest published stable release verified.')
+            status.update(state='current',message='Latest published development build and complete installer verified.' if meta['prerelease'] else 'Latest published stable release verified.')
         except (Invalid,OSError,ValueError,KeyError,TypeError,AttributeError,IndexError,StopIteration,subprocess.TimeoutExpired):
             # Do not expose upstream-controlled strings, tokens, or command stderr.
             error=sys.exc_info()[1]

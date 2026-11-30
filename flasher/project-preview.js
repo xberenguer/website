@@ -8,6 +8,7 @@ const captures = new Map([
   ['blackjack-waveshare175c', ['Blackjack Trainer', 'two-card hand with a $5 bet and $995 bankroll']],
   ['phoenix-sticks3', ['Phoenix Link', 'Confucius Say reels and credit meter']],
   ['stopwatch-waveshare175c', ['Stopwatch', 'running time of 1 minute and 23.47 seconds']],
+  ['wanted-dead-or-a-wild-waveshare175c', ['Wanted Dead or a Wild', 'zero-credit reels on the round display']],
   ['scenic-flight-waveshare175c', ['Scenic Flight', 'bald eagle above a river winding through a mountain valley']]
 ]);
 

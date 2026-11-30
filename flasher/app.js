@@ -4,8 +4,8 @@ import { loadSignedCatalog, RELEASE_KEY_FINGERPRINT } from './signing.js';
 import { fetchReleaseStatus, describeReleaseStatus, pinRelease } from './release-status.js';
 import { fetchFiles, inspectInstallation, prepare, encodeBackup, decodeBackup, installTransaction, restoreTransaction, requireThat } from './core.js';
 import { DeviceConnection } from './serial.js';
-import { hasProjectPreview, renderProjectPreview } from './project-preview.js?v=20261129.9';
-import { manualProjects, projectRepository } from './project-directory.js?v=20261129.9';
+import { hasProjectPreview, renderProjectPreview } from './project-preview.js?v=20261129.10';
+import { manualProjects, projectRepository } from './project-directory.js?v=20261129.10';
 
 const $ = id => document.getElementById(id);
 const supportsUSB = isSecureContext && !!navigator.serial && !!crypto.subtle;
@@ -132,7 +132,7 @@ function renderProjects() {
     card.append(bottom);
     return card;
   });
-  for(const entry of manualProjects.filter(p=>p.devices.includes(selectedDevice.id))){
+  for(const entry of manualProjects.filter(p=>p.devices.includes(selectedDevice.id)&&!catalog.releases.some(r=>r.project===p.id&&r.device===selectedDevice.id))){
     const project=link('',entry.url);
     project.className='project project-reference';
     project.dataset.project=entry.id;
@@ -224,7 +224,12 @@ async function connectDevice() {
   verifiedPorts.set(device.id,port);
   if(!recoveryPlan){
     inspection=await inspectInstallation(connection.loader,release,device,catalog,onEvent);
-    if(device.id==='waveshare175c'&&inspection.reason==='layout'){
+    if(inspection.wantedBootIncompatible){
+      const error=new Error('This Waveshare has an unrecognized bootloader. No flash was written.');
+      error.name='UnsupportedLayout';
+      throw error;
+    }
+    if(device.id==='waveshare175c'&&inspection.reason==='layout'&&!inspection.wantedCompatible){
       const error=new Error('This firmware cannot use the connected Waveshare layout. No flash was written.');
       error.name='UnsupportedLayout';
       throw error;
@@ -366,7 +371,7 @@ $('recovery-open').onclick=$('restore-open').onclick=()=>{if(!busy)$('backup-fil
 $('backup-file').onchange=async()=>{
   const file=$('backup-file').files[0];$('backup-file').value='';if(!file||busy)return;lock(true);
   try{
-    requireThat(file.size<9*1024*1024,'Recovery file is too large.');const recovered=await decodeBackup(new Uint8Array(await file.arrayBuffer()),catalog);
+    requireThat(file.size<=32*1024*1024+65536,'Recovery file is too large.');const recovered=await decodeBackup(new Uint8Array(await file.arrayBuffer()),catalog);
     const archived=[...catalog.releases,...(catalog.recoveryReleases||[])];
     if(connection)await disconnectDevice(false);
     $('catalog-error').hidden=true;openInstaller(archived.find(r=>r.id===recovered.release&&r.device===recovered.device),recovered);

@@ -2,7 +2,7 @@
 
 ## What users receive
 
-The newest published **stable** GitHub release for each supported project, after the website's independent validation passes. A commit, CI artifact, draft or prerelease is not an installable stable release. Physical testing is recorded separately; never transfer an old binary's hardware qualification to a new build.
+The newest published **stable** GitHub release for each supported project, after the website's independent validation passes. A commit, CI artifact or draft is not eligible. Wanted explicitly follows its published development channel; it is labeled separately and must provide its complete installer package. Other projects exclude prereleases. Physical testing is recorded separately; never transfer an old binary's hardware qualification to a new build.
 
 The configuration is [`releases.config.json`](releases.config.json). The signed catalog freezes each selected file's bytes, SHA-256, source identity, board, flash slices and partition map. URLs shown in the installer remain same-origin versioned files. Saved recovery contracts and binaries are retained when a release is replaced.
 
@@ -27,7 +27,7 @@ Publish `xberenguer/blackjack-trainer` as a stable `vX.Y.Z` release after its so
 
 `Sync firmware releases` runs approximately every 15 minutes and on manual dispatch. `repository_dispatch` with event type `firmware-released` can request an immediate run using an appropriately scoped credential; no cross-repository token is required for the scheduled fallback. GitHub schedules are best effort, not an exact delivery guarantee.
 
-The job checks each project's latest stable release before and after downloading, resolves the tag to its source commit, enforces configured CI gates, hashes every asset and validates actual ESP images and fixed flash maps. Downgrades, missing boards, changed same-version bytes and incompatible maps stop that project's promotion. Other valid projects can advance; failures remain visible on the page and fail the workflow.
+The job checks each project's selected published release before and after downloading, resolves the tag to its source commit, enforces configured CI gates, hashes every asset and validates actual ESP images and fixed flash maps. Downgrades, missing boards, changed same-version bytes and incompatible maps stop that project's promotion. Other valid projects can advance; failures remain visible on the page and fail the workflow.
 
 Only after validation does it use `FLASHER_SIGNING_KEY` in the main-only `flasher-release` environment. It publishes the catalog, detached signature, atomic envelope, status and immutable firmware together, then requests a Pages build and verifies the deployed signature and active firmware hashes. A website commit alone is not deployment evidence.
 
@@ -56,3 +56,17 @@ python3 flasher/scripts/verify-live.py --url https://xn--sg8hhb.ws/flasher/
 ## Publish Scenic Flight
 
 Publish a stable `vX.Y.Z` release from `xberenguer/scenic-flight` with `scenic-flight-waveshare175c-app.bin` and `SHA256SUMS`. The ESP image must contain the release version and the `scenic-flight-waveshare` application name. The flasher offers it for the measured Voxel Flight partition layout only. It backs up the app at `0x10000` before replacing it and preserves the partition table and storage. A standard factory-layout Waveshare needs a separately qualified release.
+
+## Publish Wanted
+
+Wanted retains its published development status. After the tagged source passes the
+`host` check, run its `tools/package_flasher.py` against that immutable tag and exact
+application. Attach all fourteen BIN payloads, `flasher-release.json`,
+`FLASHER-SHA256SUMS`, `current.json` and the matching `.build.json` receipt. Do not
+replace files already published under the same name.
+
+The `wanted` adapter validates the source receipts, asset ABI, complete ESP image,
+canonical partition sector and generated OTA0 selector before the central workflow
+signs any catalog change. It selects the highest published numeric Wanted version
+from the latest twenty releases, including development builds. A newer incomplete
+package blocks promotion and retains the prior verified installer.
