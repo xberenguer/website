@@ -18,3 +18,17 @@ The renderer places project captures into the original photographs in the device
 [`docs/media/v0.2.18/reels-zero.png`](https://github.com/xberenguer/wanted-dead-or-a-wild/blob/22b10c97e6d3128c5826f593df32449cf1ddf64b/docs/media/v0.2.18/reels-zero.png),
 an actual native device framebuffer capture. The game pixels are unchanged.
 It shows the unfunded reels, not a simulated winning outcome.
+
+## Photo compositing
+
+The device bodies are the original `images/devices.png` photograph, not 3D models.
+Screen captures stay separate and interchangeable. The Stick's measured display
+aperture covers the old top and right green fringe and seats the bottom corners
+against the photographed lip. A restrained optical layer adds LCD softness,
+stationary grain, a contact shadow and directional glass reflection. The round
+display retains the measured active circle, black border and metal casing.
+Measured silhouette clips remove the photographic backdrop while retaining the
+side connectors, case edge and round button shoulders. The image file itself is
+unchanged. Black-screen browser checks found no strongly green original LCD
+fringe or original cyan OLED glyphs remaining in the replacement regions.
+These are presentation effects; they do not modify the native game captures.

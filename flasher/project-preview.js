@@ -1,3 +1,5 @@
+import { devicePhotoShapes } from './device-photo-shapes.js?v=20261129.12';
+
 const svgNamespace = 'http://www.w3.org/2000/svg';
 const revision = new URL(import.meta.url).search;
 
@@ -39,11 +41,14 @@ export function renderProjectPreview(device, release) {
     role: 'img',
     'aria-label': metadata && layout ? `${device.name} showing ${metadata[0]}. ${metadata[1]}.` : device.name
   });
-  // The original photograph holds both devices. Hide its other half even when
-  // the SVG uses letterboxing to fit a constrained preview stage.
+  // Clip around the actual product, including buttons and side connectors.
+  // The original photograph and its enclosure pixels stay unchanged.
   const photoClipId = `project-preview-photo-${previewId}`;
   const photoClip = svgNode('clipPath', { id: photoClipId });
-  photoClip.append(svgNode('rect', { x, y, width, height }));
+  const outline = devicePhotoShapes[device.id];
+  photoClip.append(outline
+    ? svgNode('path', { d: outline })
+    : svgNode('rect', { x, y, width, height }));
   const defs = svgNode('defs', {});
   defs.append(photoClip);
   preview.append(defs, svgNode('image', {
@@ -83,7 +88,16 @@ export function renderProjectPreview(device, release) {
       class: 'project-preview-amoled'
     });
     image.addEventListener('error',()=>{display.remove();fallback();},{once:true});
-    display.append(image);
+    // A mild lens reflection belongs to the active glass, never the steel rim.
+    const glassId = `project-preview-glass-${previewId}`;
+    const glass = svgNode('radialGradient', { id: glassId, cx: '.2', cy: '.1', r: '1' });
+    glass.append(svgNode('stop', { offset: '0', 'stop-color': '#c7d7e4', 'stop-opacity': '.055' }),
+      svgNode('stop', { offset: '.65', 'stop-color': '#c7d7e4', 'stop-opacity': '.012' }),
+      svgNode('stop', { offset: '1', 'stop-color': '#c7d7e4', 'stop-opacity': '0' }));
+    defs.append(glass);
+    const reflection = svgNode('circle', { cx: 233, cy: 233, r: 233,
+      fill: `url(#${glassId})`, class: 'project-preview-glass', 'pointer-events': 'none' });
+    display.append(image, reflection);
     preview.append(display);
   } else {
     const screen = svgNode('foreignObject', { width: 960, height: 790 });
