@@ -35,6 +35,12 @@
       "category": "Games",
       "summary": "Hands-off flight through seeded landscapes.",
       "url": "https://xberenguer.github.io/scenic-flight/"
+    },
+    {
+      "id": "wanted-dead-or-a-wild",
+      "name": "Wanted Dead or a Wild",
+      "category": "Games",
+      "url": "https://github.com/xberenguer/wanted-dead-or-a-wild"
     }
   ],
   "devices": [
@@ -823,6 +829,409 @@
             "id": 799157857,
             "bytes": 102,
             "sha256": "916c6c2686a07eced429d7da4c2bab769618d843336a83954adf9ecf0d4a6bb7"
+          }
+        }
+      }
+    },
+    {
+      "id": "wanted-waveshare175c-0.2.18",
+      "project": "wanted-dead-or-a-wild",
+      "device": "waveshare175c",
+      "version": "0.2.18",
+      "contract": "wanted-waveshare175c-v1",
+      "wantedLayout": 1,
+      "status": "Development build",
+      "description": "Offline slot simulator with three bonus games for the round Waveshare.",
+      "qualification": "Complete installer including graphics and audio banks. Source receipts, image checksums and exact flash ranges verified. Browser and physical-device qualification are recorded separately.",
+      "source": "https://github.com/xberenguer/wanted-dead-or-a-wild/tree/22b10c97e6d3128c5826f593df32449cf1ddf64b",
+      "manual": "https://github.com/xberenguer/wanted-dead-or-a-wild/blob/main/docs/INSTALL.md",
+      "files": [
+        {
+          "id": "wanted-waveshare175c-0.2.18-app.bin",
+          "url": "firmware/wanted-waveshare175c-0.2.18-app.bin",
+          "bytes": 2368144,
+          "sha256": "3befa08da6faf8c4ddfa0186bba5959b1abf78beb17149e0869bcee7af7d4b8f"
+        },
+        {
+          "id": "wanted-waveshare175c-0.2.18-partitions.bin",
+          "url": "firmware/wanted-waveshare175c-0.2.18-partitions.bin",
+          "bytes": 4096,
+          "sha256": "5f506bee79c7a83cb72e8478ea1f85b4148ce0bd933eb59636e9e10f2c62e828"
+        },
+        {
+          "id": "wanted-waveshare175c-0.2.18-ota0.bin",
+          "url": "firmware/wanted-waveshare175c-0.2.18-ota0.bin",
+          "bytes": 8192,
+          "sha256": "8ba3b110139f45443d4f268d1a3373ef99a1718b71d51664531b83ee2d4b91a3"
+        },
+        {
+          "id": "wanted-waveshare175c-0.2.18-assets.bin",
+          "url": "firmware/wanted-waveshare175c-0.2.18-assets.bin",
+          "bytes": 5350420,
+          "sha256": "a3dd60838765722213cba5f6717df751e51b3ecb2ceaee9de2d8b89e8d3c4cf7"
+        },
+        {
+          "id": "wanted-waveshare175c-0.2.18-duel-intro.bin",
+          "url": "firmware/wanted-waveshare175c-0.2.18-duel-intro.bin",
+          "bytes": 267471,
+          "sha256": "87adc352034c51aa0d9e1c5b3abbea785b48c213e7ab7d866ef27dda91207ee8"
+        },
+        {
+          "id": "wanted-waveshare175c-0.2.18-vs-header.bin",
+          "url": "firmware/wanted-waveshare175c-0.2.18-vs-header.bin",
+          "bytes": 4096,
+          "sha256": "b0503682946326139d781d3862263dc18d44763dbbd17d11b6c936515ee8d4ae"
+        },
+        {
+          "id": "wanted-waveshare175c-0.2.18-vs-body.bin",
+          "url": "firmware/wanted-waveshare175c-0.2.18-vs-body.bin",
+          "bytes": 13138568,
+          "sha256": "f7807fd8085debace9b2b00a8fdc3c5b535aceb0d740a6672432986269ac9474"
+        },
+        {
+          "id": "wanted-waveshare175c-0.2.18-vs-metadata.bin",
+          "url": "firmware/wanted-waveshare175c-0.2.18-vs-metadata.bin",
+          "bytes": 72932,
+          "sha256": "9b467a34bf3ee79791a1ac18380c6c0231fb13c90f283a923404938a89703b73"
+        },
+        {
+          "id": "wanted-waveshare175c-0.2.18-vs-glyphs.bin",
+          "url": "firmware/wanted-waveshare175c-0.2.18-vs-glyphs.bin",
+          "bytes": 196916,
+          "sha256": "d4d12805a1240eb6fd93fd304b203367cde6b6a870b6db2ec51963c3feac8584"
+        },
+        {
+          "id": "wanted-waveshare175c-0.2.18-winfx-header.bin",
+          "url": "firmware/wanted-waveshare175c-0.2.18-winfx-header.bin",
+          "bytes": 4096,
+          "sha256": "de1eb12495c6f91222cbd56bb7775e361e17c2101c9d9cfbd0ea719bdfcbce1b"
+        },
+        {
+          "id": "wanted-waveshare175c-0.2.18-winfx-sticky.bin",
+          "url": "firmware/wanted-waveshare175c-0.2.18-winfx-sticky.bin",
+          "bytes": 245864,
+          "sha256": "c6371264986a8da584b61dfb5da14664b3f1cbad1dfe02afb3347f7bf7fc06d5"
+        },
+        {
+          "id": "wanted-waveshare175c-0.2.18-winfx-winline.bin",
+          "url": "firmware/wanted-waveshare175c-0.2.18-winfx-winline.bin",
+          "bytes": 28896,
+          "sha256": "a11539b04b6063200a9d99b53b37e8f405e61a4fac3544698b00a4b9d0e264d5"
+        },
+        {
+          "id": "wanted-waveshare175c-0.2.18-countup-fonts.bin",
+          "url": "firmware/wanted-waveshare175c-0.2.18-countup-fonts.bin",
+          "bytes": 2844714,
+          "sha256": "debecb6f7846a7042fe1a6de7a1818cad9c691d1a277d169d12651831a2d6700"
+        },
+        {
+          "id": "wanted-waveshare175c-0.2.18-feature-buy-art.bin",
+          "url": "firmware/wanted-waveshare175c-0.2.18-feature-buy-art.bin",
+          "bytes": 71531,
+          "sha256": "09fef2fd8912be91aabc96821fdf2dbbfbd4e05e75def3146c0b1aef21c7de03"
+        }
+      ],
+      "parts": [
+        {
+          "file": "wanted-waveshare175c-0.2.18-app.bin",
+          "sourceOffset": 0,
+          "length": 2368144,
+          "address": 2097152,
+          "kind": "application"
+        },
+        {
+          "file": "wanted-waveshare175c-0.2.18-partitions.bin",
+          "sourceOffset": 0,
+          "length": 4096,
+          "address": 32768,
+          "kind": "partitions"
+        },
+        {
+          "file": "wanted-waveshare175c-0.2.18-ota0.bin",
+          "sourceOffset": 0,
+          "length": 8192,
+          "address": 1101824,
+          "kind": "ota"
+        },
+        {
+          "file": "wanted-waveshare175c-0.2.18-assets.bin",
+          "sourceOffset": 0,
+          "length": 5350420,
+          "address": 8388608,
+          "kind": "assets"
+        },
+        {
+          "file": "wanted-waveshare175c-0.2.18-duel-intro.bin",
+          "sourceOffset": 0,
+          "length": 267471,
+          "address": 13742080,
+          "kind": "assets"
+        },
+        {
+          "file": "wanted-waveshare175c-0.2.18-vs-header.bin",
+          "sourceOffset": 0,
+          "length": 4096,
+          "address": 16777216,
+          "kind": "assets"
+        },
+        {
+          "file": "wanted-waveshare175c-0.2.18-vs-body.bin",
+          "sourceOffset": 0,
+          "length": 13138568,
+          "address": 16781312,
+          "kind": "assets"
+        },
+        {
+          "file": "wanted-waveshare175c-0.2.18-vs-metadata.bin",
+          "sourceOffset": 0,
+          "length": 72932,
+          "address": 29921280,
+          "kind": "assets"
+        },
+        {
+          "file": "wanted-waveshare175c-0.2.18-vs-glyphs.bin",
+          "sourceOffset": 0,
+          "length": 196916,
+          "address": 29995008,
+          "kind": "assets"
+        },
+        {
+          "file": "wanted-waveshare175c-0.2.18-winfx-header.bin",
+          "sourceOffset": 0,
+          "length": 4096,
+          "address": 30195712,
+          "kind": "assets"
+        },
+        {
+          "file": "wanted-waveshare175c-0.2.18-winfx-sticky.bin",
+          "sourceOffset": 0,
+          "length": 245864,
+          "address": 30199808,
+          "kind": "assets"
+        },
+        {
+          "file": "wanted-waveshare175c-0.2.18-winfx-winline.bin",
+          "sourceOffset": 0,
+          "length": 28896,
+          "address": 30449664,
+          "kind": "assets"
+        },
+        {
+          "file": "wanted-waveshare175c-0.2.18-countup-fonts.bin",
+          "sourceOffset": 0,
+          "length": 2844714,
+          "address": 30482432,
+          "kind": "assets"
+        },
+        {
+          "file": "wanted-waveshare175c-0.2.18-feature-buy-art.bin",
+          "sourceOffset": 0,
+          "length": 71531,
+          "address": 33329152,
+          "kind": "assets"
+        }
+      ],
+      "partitions": [
+        {
+          "type": 1,
+          "subtype": 2,
+          "offset": 36864,
+          "size": 204800,
+          "label": "nvsfactory",
+          "flags": 0
+        },
+        {
+          "type": 1,
+          "subtype": 2,
+          "offset": 241664,
+          "size": 860160,
+          "label": "nvs",
+          "flags": 0
+        },
+        {
+          "type": 1,
+          "subtype": 0,
+          "offset": 1101824,
+          "size": 8192,
+          "label": "otadata",
+          "flags": 0
+        },
+        {
+          "type": 1,
+          "subtype": 1,
+          "offset": 1110016,
+          "size": 4096,
+          "label": "phy_init",
+          "flags": 0
+        },
+        {
+          "type": 1,
+          "subtype": 130,
+          "offset": 1114112,
+          "size": 983040,
+          "label": "model",
+          "flags": 0
+        },
+        {
+          "type": 0,
+          "subtype": 16,
+          "offset": 2097152,
+          "size": 5701632,
+          "label": "blackjack",
+          "flags": 0
+        },
+        {
+          "type": 1,
+          "subtype": 65,
+          "offset": 7798784,
+          "size": 524288,
+          "label": "rustresume",
+          "flags": 0
+        },
+        {
+          "type": 1,
+          "subtype": 64,
+          "offset": 8323072,
+          "size": 8192,
+          "label": "rustsave",
+          "flags": 0
+        },
+        {
+          "type": 1,
+          "subtype": 67,
+          "offset": 8388608,
+          "size": 5636096,
+          "label": "wantedassets",
+          "flags": 0
+        },
+        {
+          "type": 1,
+          "subtype": 68,
+          "offset": 14024704,
+          "size": 65536,
+          "label": "wantedstore",
+          "flags": 0
+        },
+        {
+          "type": 0,
+          "subtype": 0,
+          "offset": 14090240,
+          "size": 1572864,
+          "label": "casino",
+          "flags": 0
+        },
+        {
+          "type": 0,
+          "subtype": 17,
+          "offset": 15663104,
+          "size": 1114112,
+          "label": "wanted",
+          "flags": 0
+        },
+        {
+          "type": 1,
+          "subtype": 69,
+          "offset": 16777216,
+          "size": 16777216,
+          "label": "wantedvs",
+          "flags": 0
+        }
+      ],
+      "upstream": {
+        "repository": "xberenguer/wanted-dead-or-a-wild",
+        "tag": "v0.2.18",
+        "commit": "22b10c97e6d3128c5826f593df32449cf1ddf64b",
+        "releaseId": 462286355,
+        "assets": {
+          "flasher-release.json": {
+            "id": 810474799,
+            "bytes": 8625,
+            "sha256": "81bc5627e2c6170589a5de4d9e39b8b1e41439c00bc89de52500d4adeef18e3b"
+          },
+          "current.json": {
+            "id": 808086326,
+            "bytes": 18408,
+            "sha256": "8db878f843772fd7bcad8288eb787373de408c26dd4e684d228f5e1d567ab662"
+          },
+          "wanted-waveshare-v0.2.18.build.json": {
+            "id": 808086365,
+            "bytes": 66110,
+            "sha256": "eac5b090bf9d60469f4c46054718adb82731481fbbf84dad5ca60a08642f5fa2"
+          },
+          "wanted-waveshare-v0.2.18.bin": {
+            "id": 808086268,
+            "bytes": 2368144,
+            "sha256": "3befa08da6faf8c4ddfa0186bba5959b1abf78beb17149e0869bcee7af7d4b8f"
+          },
+          "wanted-partitions.bin": {
+            "id": 810475071,
+            "bytes": 4096,
+            "sha256": "5f506bee79c7a83cb72e8478ea1f85b4148ce0bd933eb59636e9e10f2c62e828"
+          },
+          "wanted-ota0.bin": {
+            "id": 810475048,
+            "bytes": 8192,
+            "sha256": "8ba3b110139f45443d4f268d1a3373ef99a1718b71d51664531b83ee2d4b91a3"
+          },
+          "wanted-assets.bin": {
+            "id": 810474829,
+            "bytes": 5350420,
+            "sha256": "a3dd60838765722213cba5f6717df751e51b3ecb2ceaee9de2d8b89e8d3c4cf7"
+          },
+          "wanted-duel-intro.bin": {
+            "id": 810474971,
+            "bytes": 267471,
+            "sha256": "87adc352034c51aa0d9e1c5b3abbea785b48c213e7ab7d866ef27dda91207ee8"
+          },
+          "wanted-vs-header.bin": {
+            "id": 810475233,
+            "bytes": 4096,
+            "sha256": "b0503682946326139d781d3862263dc18d44763dbbd17d11b6c936515ee8d4ae"
+          },
+          "wanted-vs-body.bin": {
+            "id": 810475110,
+            "bytes": 13138568,
+            "sha256": "f7807fd8085debace9b2b00a8fdc3c5b535aceb0d740a6672432986269ac9474"
+          },
+          "wanted-vs-metadata.bin": {
+            "id": 810475269,
+            "bytes": 72932,
+            "sha256": "9b467a34bf3ee79791a1ac18380c6c0231fb13c90f283a923404938a89703b73"
+          },
+          "wanted-vs-glyphs.bin": {
+            "id": 810475205,
+            "bytes": 196916,
+            "sha256": "d4d12805a1240eb6fd93fd304b203367cde6b6a870b6db2ec51963c3feac8584"
+          },
+          "wanted-winfx-header.bin": {
+            "id": 810475297,
+            "bytes": 4096,
+            "sha256": "de1eb12495c6f91222cbd56bb7775e361e17c2101c9d9cfbd0ea719bdfcbce1b"
+          },
+          "wanted-winfx-sticky.bin": {
+            "id": 810475316,
+            "bytes": 245864,
+            "sha256": "c6371264986a8da584b61dfb5da14664b3f1cbad1dfe02afb3347f7bf7fc06d5"
+          },
+          "wanted-winfx-winline.bin": {
+            "id": 810475346,
+            "bytes": 28896,
+            "sha256": "a11539b04b6063200a9d99b53b37e8f405e61a4fac3544698b00a4b9d0e264d5"
+          },
+          "wanted-countup-fonts.bin": {
+            "id": 810474905,
+            "bytes": 2844714,
+            "sha256": "debecb6f7846a7042fe1a6de7a1818cad9c691d1a277d169d12651831a2d6700"
+          },
+          "wanted-feature-buy-art.bin": {
+            "id": 810475024,
+            "bytes": 71531,
+            "sha256": "09fef2fd8912be91aabc96821fdf2dbbfbd4e05e75def3146c0b1aef21c7de03"
+          },
+          "FLASHER-SHA256SUMS": {
+            "id": 810474770,
+            "bytes": 1508,
+            "sha256": "6c2949e92cd8630ca3d5834c7c3c8a647f512443264b8a25c832a4406e953a8b"
           }
         }
       }
