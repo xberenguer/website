@@ -4,7 +4,7 @@ import { loadSignedCatalog, RELEASE_KEY_FINGERPRINT } from './signing.js?v=20261
 import { fetchReleaseStatus, describeReleaseStatus, pinRelease } from './release-status.js?v=20261129.11';
 import { fetchFiles, inspectInstallation, prepare, encodeBackup, decodeBackup, installTransaction, restoreTransaction, requireThat } from './core.js?v=20261129.11';
 import { DeviceConnection } from './serial.js?v=20261129.11';
-import { hasProjectPreview, renderProjectPreview } from './project-preview.js?v=20261202.1';
+import { hasProjectPreview, showProjectPreview } from './project-preview.js?v=20261202.2';
 import { manualProjects, projectRepository } from './project-directory.js?v=20261129.11';
 
 const $ = id => document.getElementById(id);
@@ -74,7 +74,11 @@ function renderDevices() {
     const available=catalog.releases.filter(r=>r.device===d.id&&hasProjectPreview(r));
     const selected=available.find(r=>r.project===previewProjects.get(d.id))||available.find(r=>r.project==='seeder')||available[0];
     if(selected)previewProjects.set(d.id,selected.project);
-    frame.append(renderProjectPreview(d,selected));
+    showProjectPreview(frame,d,selected).then(shown=>{
+      if(shown!==false||!selected)return;
+      previewProjects.delete(d.id);
+      syncPreviewButtons(d.id);
+    });
     const text = el('span',undefined,'device-text'); text.append(el('strong',d.name),el('small',d.model)); b.append(frame,text,el('span','✓','device-mark'));
     b.onclick=()=>{
       selectedDevice=d;
@@ -111,7 +115,7 @@ function renderProjects() {
       preview.dataset.project=r.project;
       preview.dataset.action='preview';
       preview.setAttribute('aria-label',`View screen for ${p.name}`);
-      preview.setAttribute('aria-pressed',String((previewProjects.get(r.device)||'seeder')===r.project));
+      preview.setAttribute('aria-pressed',String(previewProjects.get(r.device)===r.project));
       preview.onclick=event=>previewProject(r,event.detail>0);
       bottom.append(preview);
     }
@@ -159,31 +163,31 @@ function refreshProjectStatus() {
   }
   $('release-check-status').hidden=!unavailable;
 }
-function previewProject(entry,reveal) {
+function syncPreviewButtons(board,project) {
+  if(selectedDevice?.id!==board)return;
+  for(const button of $('projects').querySelectorAll('.project-preview')){
+    button.setAttribute('aria-pressed',String(button.dataset.project===project));
+  }
+}
+async function previewProject(entry,reveal) {
   const board=catalog.devices.find(d=>d.id===entry.device);
   const frame=$('devices').querySelector(`.device-image[data-device="${board.id}"]`);
-  previewProjects.set(board.id,entry.project);
-  frame.replaceChildren(renderProjectPreview(board,entry));
-  for(const button of $('projects').querySelectorAll('.project-preview')){
-    button.setAttribute('aria-pressed',String(button.dataset.project===entry.project));
-  }
-  $('preview-status').textContent=`Showing ${catalog.projects.find(p=>p.id===entry.project).name} on ${board.name}.`;
   const bounds=frame.getBoundingClientRect();
   if(reveal&&(bounds.top<0||bounds.bottom>innerHeight)){
     frame.closest('.device').scrollIntoView({
       block:'nearest',behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'
     });
   }
-}
-$('devices').addEventListener('preview-unavailable',event=>{
-  const {device:board,project}=event.detail;
-  if(previewProjects.get(board)!==project)return;
-  previewProjects.delete(board);
-  if(selectedDevice?.id===board){
-    for(const button of $('projects').querySelectorAll('.project-preview'))button.setAttribute('aria-pressed','false');
+  const shown=await showProjectPreview(frame,board,entry);
+  if(shown===undefined)return;
+  if(!shown){
+    if(selectedDevice?.id===board.id)$('preview-status').textContent='Screen preview unavailable.';
+    return;
   }
-  $('preview-status').textContent='Screen preview unavailable. Showing the device photo.';
-});
+  previewProjects.set(board.id,entry.project);
+  syncPreviewButtons(board.id,entry.project);
+  if(selectedDevice?.id===board.id)$('preview-status').textContent=`Showing ${catalog.projects.find(p=>p.id===entry.project).name} on ${board.name}.`;
+}
 function panelOpen() {
   return $('installer').open;
 }

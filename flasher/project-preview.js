@@ -16,6 +16,7 @@ const captures = new Map([
 
 let nextPreviewId = 0;
 const displayLayouts = new Map([['sticks3', 'lcd'], ['waveshare175c', 'round']]);
+const pendingPreviews = new WeakMap();
 
 function svgNode(tag, attributes) {
   const node = document.createElementNS(svgNamespace, tag);
@@ -59,13 +60,6 @@ export function renderProjectPreview(device, release) {
   }));
   if(!metadata || !layout)return preview;
   preview.dataset.project=release.project;
-  const fallback=()=>{
-    preview.removeAttribute('data-project');
-    preview.setAttribute('aria-label',device.name);
-    preview.dispatchEvent(new CustomEvent('preview-unavailable',{
-      bubbles:true,detail:{device:device.id,project:release.project}
-    }));
-  };
 
   if (layout === 'round') {
     // Project the 466-pixel active circle inside the original photographed glass.
@@ -86,7 +80,6 @@ export function renderProjectPreview(device, release) {
       height: 467.1,
       class: 'project-preview-amoled'
     });
-    image.addEventListener('error',()=>{display.remove();fallback();},{once:true});
     // A mild lens reflection belongs to the active glass, never the steel rim.
     const glassId = `project-preview-glass-${previewId}`;
     const glass = svgNode('radialGradient', { id: glassId, cx: '.2', cy: '.1', r: '1' });
@@ -107,9 +100,58 @@ export function renderProjectPreview(device, release) {
       class: 'project-preview-stick-render',
       'clip-path': `url(#${photoClipId})`
     });
-    render.addEventListener('error',()=>{render.remove();fallback();},{once:true});
     preview.append(render);
   }
 
   return preview;
+}
+
+// Keep the current image on top of any loading state. Each SVG includes the
+// original photo, so revealing it before its display image loads would flash
+// the screen captured in that photo.
+export async function showProjectPreview(frame, device, release) {
+  pendingPreviews.get(frame)?.abort();
+  const current = frame.querySelector('.project-preview-current');
+  if (current && current.dataset.project === release?.project) return true;
+
+  const load = new AbortController();
+  const { signal } = load;
+  pendingPreviews.set(frame, load);
+  const next = renderProjectPreview(device, release);
+  next.classList.add('project-preview-pending');
+  next.setAttribute('aria-hidden', 'true');
+  const ready = new Promise(resolve => {
+    const images = next.querySelectorAll('image');
+    let remaining = images.length;
+    signal.addEventListener('abort', () => { next.remove(); resolve(false); }, { once: true });
+    for (const image of images) {
+      image.addEventListener('load', () => {
+        if (--remaining === 0) resolve(true);
+      }, { once: true, signal });
+      image.addEventListener('error', () => resolve(false), { once: true, signal });
+    }
+  });
+  frame.append(next);
+  const loaded = await ready;
+  if (signal.aborted) return;
+  pendingPreviews.delete(frame);
+  if (!loaded || !frame.isConnected) {
+    load.abort();
+    return frame.isConnected ? false : undefined;
+  }
+
+  next.classList.replace('project-preview-pending', 'project-preview-current');
+  next.removeAttribute('aria-hidden');
+  if (current) {
+    current.classList.remove('project-preview-current');
+    current.setAttribute('aria-hidden', 'true');
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      current.remove();
+    } else {
+      const fade = next.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 150, easing: 'ease-out' });
+      const removeOld = () => current.remove();
+      fade.finished.then(removeOld, removeOld);
+    }
+  }
+  return true;
 }

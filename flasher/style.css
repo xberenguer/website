@@ -62,8 +62,8 @@ header, main, footer { width: min(1160px, calc(100% - 80px)); margin: auto; }
 header { display: flex; align-items: center; justify-content: space-between; min-height: 81px; gap: 16px; }
 header a, footer a { text-decoration: none; }
 header a:hover, footer a:hover { color: white; }
-.home { font-size: 19px; letter-spacing: -.65px; font-weight: 650; }
-.home span { color: var(--muted); font-weight: 450; }
+.home { display: inline-flex; align-items: center; gap: 9px; flex-shrink: 0; font-size: 19px; letter-spacing: -.65px; font-weight: 650; }
+.home img { display: block; }
 nav { display: flex; gap: 22px; color: var(--muted); font-size: 13px; }
 .intro { padding: 47px 0 50px; }
 .eyebrow { margin: 0; color: var(--muted); font-size: 11px; font-weight: 500; letter-spacing: 1.35px; }
