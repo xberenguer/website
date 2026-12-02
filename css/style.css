@@ -38,9 +38,10 @@ video {
     transition: 1s opacity;
 }
 
-#title img {
-    display: block;
-    margin-inline: auto;
+#title {
+    display: grid;
+    place-items: center;
+    min-height: 33px;
 }
 
 #screen {
