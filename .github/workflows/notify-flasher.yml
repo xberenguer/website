@@ -1,0 +1,69 @@
+name: Notify flasher of published release
+
+on:
+  workflow_call:
+    inputs:
+      app-client-id:
+        description: Client ID for the flasher release GitHub App
+        required: true
+        type: string
+      published-tag:
+        description: Tag published by the Seeder build in the caller workflow
+        type: string
+    secrets:
+      FLASHER_DISPATCH_APP_KEY:
+        required: true
+
+permissions:
+  contents: read
+  checks: read
+
+jobs:
+  dispatch:
+    if: >-
+      github.repository_owner == 'xberenguer' &&
+      ((github.event_name == 'release' && github.event.action == 'published') ||
+       (github.event_name == 'workflow_dispatch' &&
+        github.ref == format('refs/heads/{0}', github.event.repository.default_branch)) ||
+       (github.repository == 'xberenguer/Seeder-Fork' && github.event_name == 'push' &&
+        github.ref_type == 'tag' && github.ref_name == inputs.published-tag))
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          repository: xberenguer/website
+          ref: main
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /flasher/releases.config.json
+            /flasher/scripts/notify-release.py
+            /flasher/scripts/sync-*.py
+      - name: Wait for the published release's checks
+        id: release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SOURCE_REPOSITORY: ${{ github.repository }}
+          SOURCE_EVENT: ${{ github.event_name }}
+          RELEASE_TAG: ${{ github.event.release.tag_name }}
+          PUBLISHED_TAG: ${{ inputs.published-tag }}
+        run: |
+          python3 flasher/scripts/notify-release.py \
+            --repository "$SOURCE_REPOSITORY" --event "$SOURCE_EVENT" \
+            --tag "$RELEASE_TAG" --published-tag "$PUBLISHED_TAG" >> "$GITHUB_OUTPUT"
+      - name: Create a token for website Actions
+        if: steps.release.outputs.ready == 'true'
+        id: app-token
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
+        with:
+          client-id: ${{ inputs.app-client-id }}
+          private-key: ${{ secrets.FLASHER_DISPATCH_APP_KEY }}
+          owner: xberenguer
+          repositories: website
+          permission-actions: write
+      - name: Start signed firmware sync
+        if: steps.release.outputs.ready == 'true'
+        env:
+          GH_TOKEN: ${{ steps.app-token.outputs.token }}
+        run: gh workflow run release-sync.yml --repo xberenguer/website --ref main
