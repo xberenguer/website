@@ -42,7 +42,6 @@ export function renderProjectPreview(device, release) {
     'aria-label': metadata && layout ? `${device.name} showing ${metadata[0]}. ${metadata[1]}.` : device.name
   });
   // Clip around the actual product, including buttons and side connectors.
-  // The original photograph and its enclosure pixels stay unchanged.
   const photoClipId = `project-preview-photo-${previewId}`;
   const photoClip = svgNode('clipPath', { id: photoClipId });
   const outline = devicePhotoShapes[device.id];
@@ -100,16 +99,16 @@ export function renderProjectPreview(device, release) {
     display.append(image, reflection);
     preview.append(display);
   } else {
-    const screen = svgNode('foreignObject', { width: 960, height: 790 });
-    const display = document.createElement('div');
-    display.className = 'project-preview-stick-display';
-    const frame = document.createElement('img');
-    frame.alt = '';
-    frame.src = capture;
-    frame.addEventListener('error',()=>{screen.remove();fallback();},{once:true});
-    display.append(frame);
-    screen.append(display);
-    preview.append(screen);
+    // The Stick front is ray-traced and registered to the original body photo.
+    // The asset already includes the physical blue button from that photograph.
+    const render = svgNode('image', {
+      href: `images/previews/${key}-render.webp${revision}`,
+      x, y, width, height,
+      class: 'project-preview-stick-render',
+      'clip-path': `url(#${photoClipId})`
+    });
+    render.addEventListener('error',()=>{render.remove();fallback();},{once:true});
+    preview.append(render);
   }
 
   return preview;

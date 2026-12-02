@@ -1,6 +1,6 @@
 # Project preview captures
 
-The renderer places project captures into the original photographs in the device picker. It trims the project gallery margins and stores the display pixels as lossless WebP.
+The source WebP files preserve the project display pixels after trimming gallery margins.
 
 | Device | Project | Capture source |
 | --- | --- | --- |
@@ -21,14 +21,12 @@ It shows the unfunded reels, not a simulated winning outcome.
 
 ## Photo compositing
 
-The device bodies are the original `images/devices.png` photograph, not 3D models.
-Screen captures stay separate and interchangeable. The Stick's measured display
-aperture covers the old top and right green fringe and seats the bottom corners
-against the photographed lip. A restrained optical layer adds LCD softness,
-stationary grain, a contact shadow and directional glass reflection. The round
-display retains the measured active circle, black border and metal casing.
-Measured silhouette clips remove the photographic backdrop while retaining the
-side connectors, case edge and round button shoulders. The image file itself is
-unchanged. Black-screen browser checks found no strongly green original LCD
-fringe or original cyan OLED glyphs remaining in the replacement regions.
-These are presentation effects; they do not modify the native game captures.
+The three `*-sticks3-render.webp` files use a Blender Cycles render of the
+front face and LCD registered to the original `images/devices.png` photo.
+The original blue button, lower shell and side controls are retained from that
+photo. All three 900×630 images share the same crop and measured screen
+perspective so switching projects keeps the hardware in place.
+
+The Waveshare projects use the existing round display projection, with the
+active screen inset from the photographed black bezel. Both device cards clip
+the photos to the hardware silhouette.
