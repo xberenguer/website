@@ -38,9 +38,9 @@ video {
     transition: 1s opacity;
 }
 
-#title {
-    color: #FFFFFF;
-    font-size: 32px;
+#title img {
+    display: block;
+    margin-inline: auto;
 }
 
 #screen {
