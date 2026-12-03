@@ -38,13 +38,17 @@ spec_bj.loader.exec_module(BJ)
 spec_w = importlib.util.spec_from_file_location('wanted_image_contract', HERE/'sync-wanted.py')
 W = importlib.util.module_from_spec(spec_w)
 spec_w.loader.exec_module(W)
+spec_dual = importlib.util.spec_from_file_location('dual_stick_contract', HERE/'sync-dual-stick.py')
+D = importlib.util.module_from_spec(spec_dual)
+spec_dual.loader.exec_module(D)
 Invalid = P.Invalid
 need = P.need
 sha = P.sha
 REPOSITORIES = {'seeder': 'xberenguer/Seeder-Fork', 'phoenix': P.REPO,
                 'stopwatch': 'xberenguer/stopwatch', 'blackjack':'xberenguer/blackjack-trainer',
                 'scenic-flight': 'xberenguer/scenic-flight',
-                'wanted-dead-or-a-wild': 'xberenguer/wanted-dead-or-a-wild'}
+                'wanted-dead-or-a-wild': 'xberenguer/wanted-dead-or-a-wild',
+                D.PROJECT['id']: D.REPO}
 SCENIC_PROJECT = {'id': 'scenic-flight', 'name': 'Scenic Flight', 'category': 'Games',
                   'summary': 'Hands-off flight through seeded landscapes.',
                   'url': 'https://xberenguer.github.io/scenic-flight/'}
@@ -317,6 +321,7 @@ def scenic_releases(config, meta, commit, provider):
 def adapter_releases(config, meta, commit, provider, old):
     if config['adapter'] == 'scenic-flight': return scenic_releases(config,meta,commit,provider)
     if config['adapter'] == 'wanted': return W.releases(SimpleNamespace(**globals()),config,meta,commit,provider)
+    if config['adapter'] == 'dual-stick': return D.releases(SimpleNamespace(**globals()),config,meta,commit,provider)
     if config['adapter'] == 'blackjack': return BJ.releases(SimpleNamespace(**globals()),config,meta,commit,provider)
     if config['adapter'] == 'manifest': return manifest_releases(config,meta,commit,provider,old)
     repo=config['repository']; tag=meta['tag_name']
@@ -352,6 +357,14 @@ def apply_entries(catalog, entries):
     result=copy.deepcopy(catalog)
     for new in entries:
         slots=[(i,r) for i,r in enumerate(result['releases']) if r['project'] == new['project'] and r['device'] == new['device']]
+        if not slots and new['project'] == D.PROJECT['id']:
+            need(new['device'] == 'sticks3' and new.get('contract') == D.CONTRACT
+                 and not any(p['id'] == D.PROJECT['id'] for p in result['projects'])
+                 and not any(r['project'] == D.PROJECT['id'] for r in result['releases']+result.get('recoveryReleases', [])),
+                 'Partial StickS3 dual-boot bootstrap is not allowed')
+            result['projects'].append(copy.deepcopy(D.PROJECT))
+            result['releases'].append(copy.deepcopy(new))
+            continue
         if not slots and new['project'] == 'wanted-dead-or-a-wild':
             need(new['device'] == 'waveshare175c' and
                  not any(p['id'] == W.PROJECT['id'] for p in result['projects']) and
@@ -489,7 +502,7 @@ def sync(root, config, provider, node):
             commit=source_commit(provider,repo,tag)
             successful_checks(provider,repo,commit,c.get('requiredChecks',[]))
             old={r['device']:r for r in updated['releases'] if r['project'] == project}
-            need(set(old) == set(c['devices']) or (project in {'blackjack', 'scenic-flight', 'wanted-dead-or-a-wild'} and set(old).issubset(c['devices'])),'Configured devices differ from catalog')
+            need(set(old) == set(c['devices']) or (project in {'blackjack', 'scenic-flight', 'wanted-dead-or-a-wild', D.PROJECT['id']} and set(old).issubset(c['devices'])),'Configured devices differ from catalog')
             entries,data=adapter_releases(c,meta,commit,provider,old)
             proposed=apply_entries(updated,entries)
             validate_files(root,proposed,{**blobs,**data},node)

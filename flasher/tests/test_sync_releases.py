@@ -3,6 +3,7 @@ import base64
 import copy
 import hashlib
 import importlib.util
+import io
 import json
 import os
 from pathlib import Path
@@ -11,6 +12,7 @@ import struct
 import subprocess
 import tempfile
 import unittest
+import zipfile
 from unittest.mock import patch
 
 ROOT=Path(__file__).resolve().parents[1]
@@ -35,6 +37,60 @@ def next_image(blob,old,new,start):
     out=bytearray(blob.replace(old.encode(),new.encode()))
     repair_image(out,start)
     return bytes(out)
+
+
+def dual_stick_app(version, project, marker=b''):
+    header=bytearray(24)
+    header[0],header[1],header[3],header[12],header[23]=0xe9,1,0x30,9,1
+    payload=bytearray(300)
+    payload[:4]=bytes.fromhex('3254cdab')
+    payload[16:48]=version.encode().ljust(32,b'\0')
+    payload[48:80]=project.ljust(32,b'\0')
+    payload.extend(marker)
+    data=header+struct.pack('<II',0x3c000020,len(payload))+payload
+    data.extend(bytes(16-len(data)%16+32))
+    repair_image(data,0)
+    return bytes(data)
+
+
+def dual_stick_assets(ver, alter=None):
+    table=bytearray(b'\xff'*3072)
+    for i,p in enumerate(S.D.PARTITIONS):
+        struct.pack_into('<HBBII16sI',table,i*32,0x50aa,p['type'],p['subtype'],
+                         p['offset'],p['size'],p['label'].encode(),p['flags'])
+    at=len(S.D.PARTITIONS)*32
+    struct.pack_into('<H',table,at,0xebeb)
+    table[at+16:at+32]=hashlib.md5(table[:at]).digest()
+    payloads={
+        'bootloader.bin':(ROOT/'firmware/blackjack-sticks3-0.12.9-install.bin').read_bytes()[:S.BJ.BOOT_BYTES],
+        'partitions.bin':bytes(table),
+        'ota-factory.bin':b'\xff'*0x2000,
+        'launcher-phoenix.bin':dual_stick_app('0.2.179',b'arduino-lib-builder',
+            b'{"firmware":"phoenix-confucius","version":"\0DUAL MENU confucius\n\0'),
+        'blackjack.bin':dual_stick_app('0.12.9',b'stardust-sticks3'),
+        'feature-music.bin':b'ID3fixture',
+        'feature-atlas.bin':b'\x78\xdafixture',
+        'INSTALL.md':b'Fixture dual-boot install instructions.',
+    }
+    rows=[]
+    for name,_,region,address,capacity in S.D.WRITES:
+        data=payloads[name]; size=len(data)
+        rows.append(dict(file=name,region=region,address=f'0x{address:06x}',
+                         bytes=size,capacity=capacity,erase_bytes=(size+4095)//4096*4096,
+                         sha256=S.sha(data)))
+    manifest=dict(schema_version=1,product=S.D.PROJECT['name'],version=ver,target='M5Stack StickS3',
+                  flash_bytes=0x800000,protected_regions=S.D.PROTECTED,writes=rows,games=[
+        dict(name='Confucius Say',file='launcher-phoenix.bin',base_version='0.2.179'),
+        dict(name='Blackjack',file='blackjack.bin',base_version='0.12.9'),
+    ])
+    if alter: alter(manifest,payloads)
+    payloads['manifest.json']=S.encoded(manifest)
+    payloads['SHA256SUMS']=''.join(S.sha(b)+'  '+name+'\n' for name,b in payloads.items()).encode()
+    stream=io.BytesIO()
+    with zipfile.ZipFile(stream,'w',compression=zipfile.ZIP_DEFLATED) as archive:
+        for name,blob in payloads.items(): archive.writestr(name,blob)
+    zipname=f'sticks3-dual-boot-v{ver}.zip';archive=stream.getvalue()
+    return {zipname:archive,'SHA256SUMS':(S.sha(archive)+'  '+zipname+'\n').encode()}
 
 
 class Provider:
@@ -133,6 +189,13 @@ class Provider:
                                 releases=[dict(device='waveshare175c',version=ver,contract=S.W.CONTRACT,wantedLayout=1,files=fs,parts=ps,partitions=S.W.PARTITIONS)])
                 assets['flasher-release.json'] = S.encoded(manifest)
                 assets['FLASHER-SHA256SUMS'] = ''.join(S.sha(b)+'  '+n+'\n' for n,b in assets.items()).encode()
+            elif project == S.D.PROJECT['id']:
+                ver = '0.1.0'
+                if old:
+                    major, minor, patch_number = S.version(old[0]['version'])[:3]
+                    ver = f'{major}.{minor}.{patch_number + 1}'
+                tag = 'v' + ver
+                assets = dual_stick_assets(ver)
             else:
                 r = old[0]
                 major, minor, patch_number = S.version(r['version'])[:3]
@@ -224,7 +287,7 @@ class SyncTests(unittest.TestCase):
         self.assertTrue(all(s['state']=='current' for s in status['projects']))
         for old in self.catalog['releases']:
             self.assertIn(old,c['recoveryReleases'])
-        self.assertEqual(len(c['releases']),len(self.catalog['releases']) + len({'blackjack', 'scenic-flight', 'wanted-dead-or-a-wild'} - {r['project'] for r in self.catalog['releases']}))
+        self.assertEqual(len(c['releases']),len(self.catalog['releases']) + len({'blackjack', 'scenic-flight', 'wanted-dead-or-a-wild', S.D.PROJECT['id']} - {r['project'] for r in self.catalog['releases']}))
         self.assertGreaterEqual(len(blobs),5)
         S.validate_files(ROOT,c,blobs,NODE)
 
@@ -391,6 +454,71 @@ class SyncTests(unittest.TestCase):
             finally:del os.environ['FLASHER_EPHEMERAL_TEST_KEY']
 
 
+
+
+class DualStickAdapterTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.catalog = json.loads((ROOT/'catalog.json').read_bytes())
+        cls.config = json.loads((ROOT/'releases.config.json').read_bytes())
+        cls.project = next(c for c in cls.config['projects'] if c['project'] == S.D.PROJECT['id'])
+
+    def setUp(self):
+        self.provider = Provider(self.catalog,self.config)
+        self.meta = self.provider.meta[S.D.REPO]
+
+    def adapt(self):
+        return S.D.releases(S,self.project,self.meta,COMMIT,self.provider)
+
+    def alter(self, mutate):
+        assets = dual_stick_assets(self.meta['tag_name'][1:], mutate)
+        for row in self.meta['assets']:
+            blob = assets[row['name']]
+            row.update(size=len(blob),digest='sha256:'+S.sha(blob))
+            self.provider.data[row['browser_download_url']] = blob
+
+    def test_installs_as_separate_sticks3_project(self):
+        entries, blobs = self.adapt()
+        self.assertEqual(len(entries),1)
+        entry = entries[0]
+        self.assertEqual(entry['contract'],S.D.CONTRACT)
+        self.assertEqual(entry['device'],'sticks3')
+        self.assertEqual(len(blobs),7)
+        self.assertEqual([(p['address'],p['kind']) for p in entry['parts']],
+                         [(a,k) for _,k,_,a,_ in S.D.WRITES])
+        table = next(p for p in entry['parts'] if p['kind'] == 'partitions')
+        self.assertEqual(table['length'], 4096)
+        self.assertEqual(blobs['firmware/'+table['file']][3072:], b'\xff'*1024)
+        self.assertEqual(entry['upstream']['commit'],COMMIT)
+        merged = S.apply_entries(self.catalog,entries)
+        self.assertIn(S.D.PROJECT,merged['projects'])
+        self.assertEqual(S.apply_entries(merged,entries),merged)
+
+    def test_rejects_modified_members_and_protected_write_addresses(self):
+        for mutate, message in [
+            (lambda m,p: p.update({'extra.txt':b'An unrelated note.'}), 'ZIP members'),
+            (lambda m,p: m['writes'][4].update(address='0x7f0000'), 'write plan differs'),
+            (lambda m,p: m['games'][1].update(base_version='0.12.10'), 'embedded version differs'),
+        ]:
+            with self.subTest(message=message):
+                self.setUp()
+                self.alter(mutate)
+                with self.assertRaisesRegex(S.Invalid,message): self.adapt()
+
+    def test_failed_bundle_check_cannot_bootstrap_project(self):
+        original = self.provider.metadata
+        def metadata(repo, endpoint):
+            response = original(repo,endpoint)
+            if repo == S.D.REPO and endpoint.startswith('commits/'):
+                response['check_runs'] = []
+            return response
+        self.provider.metadata = metadata
+        catalog,_,status = S.sync(ROOT,self.config,self.provider,NODE)
+        row = next(s for s in status['projects'] if s['project'] == S.D.PROJECT['id'])
+        self.assertEqual(row['state'],'blocked')
+        self.assertIn('bundle',row['message'])
+        self.assertEqual([r for r in catalog['releases'] if r['project'] == S.D.PROJECT['id']],
+                         [r for r in self.catalog['releases'] if r['project'] == S.D.PROJECT['id']])
 
 
 class BlackjackAdapterTests(unittest.TestCase):

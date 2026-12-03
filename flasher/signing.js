@@ -1,5 +1,5 @@
-import { requireThat } from './core.js?v=20261129.11';
-import { validateCatalog } from './release-status.js?v=20261129.11';
+import { requireThat } from './core.js?v=20261202.3';
+import { validateCatalog } from './release-status.js?v=20261202.3';
 export const TRUSTED_RELEASE_KEY = '044b1a970af958277f4a742b0f4544526406ac99e00575d25f5bbf0b17b28a7a';
 export const RELEASE_KEY_FINGERPRINT = '34568ae48435426bb68028eb6f3bb338a2cba5115c906a33ca26c3592c31c5d4';
 const hexBytes = hex => Uint8Array.from(hex.match(/../g).map(b => parseInt(b,16)));

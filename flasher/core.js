@@ -3,6 +3,8 @@ import { validateBlackjack, isBlackjack, isBlackjackStick, blackjackInitializati
 import { readFlashFramed } from './flash-read.js';
 import { md5 } from './vendor/noble/legacy.js';
 import { bytesToHex } from './vendor/noble/utils.js';
+import { DUAL_STICK_PROJECT, DUAL_STICK_TABLE, DUAL_STICK_OTA, DUAL_STICK_TABLE_SHA256, isDualStick, isDualStickMap,
+  isDualStickMetadata, protectDualStickStorage, validateDualStick } from './dual-stick.js?v=20261202.3';
 import { WANTED_PROJECT, WANTED_APP, WANTED_TABLE, WANTED_OTA, WANTED_STORE, WANTED_STORE_BYTES,
   WANTED_TABLE_SHA256, STOCK_WAVESHARE_TABLE_SHA256,
   WANTED_PARTITIONS, isWanted, isWantedMap, isStockWaveshareMap, validateWanted,
@@ -17,6 +19,7 @@ const integer = value => Number.isSafeInteger(value) && value >= 0;
 const erased = bytes => bytes.every(b => b === 255);
 const recoveryAuthorities = new WeakMap();
 const wantedAuthorities = new WeakMap();
+const dualStickAuthorities = new WeakMap();
 const voxelFlightTableSha256 = '71282a988ac14b25b9f7521929a33b6c86cd17f4a70e47b1bc6c34be248f96c8';
 const voxelFlightAppAddress = 0x10000;
 const voxelFlightAppCapacity = 0x500000;
@@ -94,6 +97,7 @@ export function voxelFlightAppRange(release, device) {
 }
 export function validateParts(release, device, files) {
   validateBlackjack(release, device, files);
+  const dualStick = validateDualStick(release, device);
   const wanted = validateWanted(release,device);
   requireThat(release.device === device.id, 'Release and device do not match.');
   const scenicRange = release.project === 'scenic-flight' ? voxelFlightAppRange(release,device) : null;
@@ -110,6 +114,13 @@ export function validateParts(release, device, files) {
   const sorted = [...parts].sort((a,b) => a.address - b.address);
   requireThat(sorted.every((p,i) => !i || p.address >= sorted[i-1].address + roundUp(sorted[i-1].length)), 'Firmware slices overlap.');
   if (isBlackjackStick(release)) requireThat(samePartitions(parsePartitions(parts.find(p => p.kind === 'partitions').data,device.flashBytes),release.partitions), 'Blackjack binary partition table differs.');
+  if (dualStick) {
+    const table = new Uint8Array(sector).fill(255);
+    table.set(parts.find(p => p.address === DUAL_STICK_TABLE).data);
+    requireThat(isDualStickMap(parsePartitions(table, device.flashBytes)), 'Dual-boot binary partition table differs.');
+    for (const part of parts.filter(p => p.kind === 'application' || p.kind === 'bootloader'))
+      requireThat(part.data[3] >> 4 === 3, 'Dual boot requires an ESP32-S3 8 MiB image.');
+  }
   if (wanted) {
     validateWantedApp(parts.find(p => p.address === WANTED_APP).data,release);
     requireThat(samePartitions(parsePartitions(parts.find(p => p.address === WANTED_TABLE).data,device.flashBytes),WANTED_PARTITIONS), 'Wanted binary partition table differs.');
@@ -194,15 +205,18 @@ export async function readVerified(loader, address, length, progress = () => {},
 // Metadata is a backup recommendation only; it never grants write authority.
 export async function inspectInstallation(loader, release, device, catalog, listener = () => {}) {
   validateWanted(release,device);
+  const dualStick=validateDualStick(release,device);
   const table=await readVerified(loader,0x8000,sector,()=>{},listener);
-  const rows=parsePartitions(table,device.flashBytes);const matchingMap=samePartitions(rows,release.partitions);
+  const rows=parsePartitions(table,device.flashBytes);
   const tableSha256=await sha256(table);
+  const matchingMap=samePartitions(rows,release.partitions)&&(!dualStick||tableSha256===DUAL_STICK_TABLE_SHA256);
   const voxelFlightLayout=!!voxelFlightAppRange(release,device)&&tableSha256===voxelFlightTableSha256;
   const path=wantedPath(release,device,rows,tableSha256);
   const bootIncompatible=!!path&&!allowedWantedBoot(await wantedBootMd5(loader),tableSha256);
   const wanted=bootIncompatible?null:path;
   let currentProject=null;
-  if(matchingMap||wanted){
+  if(dualStick&&matchingMap) currentProject=DUAL_STICK_PROJECT;
+  else if(matchingMap||wanted){
     const app=release.parts.find(p=>p.kind==='application');
     const address=wanted==='migrate'&&tableSha256===voxelFlightTableSha256?voxelFlightAppAddress:app.address;
     const header=await readVerified(loader,address,sector,()=>{},listener);
@@ -232,12 +246,13 @@ export async function inspectInstallation(loader, release, device, catalog, list
 export async function prepare(loader, release, device, identity, files, progress = () => {}, listener = () => {}, options = { backup: true }) {
   validateIdentity(identity, device);
   let parts = validateParts(release, device, files);
+  const dualStick = isDualStick(release);
   progress('Reading partition table',0);
   observe(listener,{type:'progress',phase:'check',label:'Reading partition table'});
   const table = await readVerified(loader, 0x8000, sector,()=>{},listener);
   const rows = parsePartitions(table, device.flashBytes);
-  const matchingMap = samePartitions(rows, release.partitions);
   const tableSha256 = await sha256(table);
+  const matchingMap = samePartitions(rows, release.partitions) && (!dualStick || tableSha256 === DUAL_STICK_TABLE_SHA256);
   const alternateRange = voxelFlightAppRange(release,device);
   const voxelFlightLayout = !!alternateRange && tableSha256 === voxelFlightTableSha256;
   const wanted=wantedPath(release,device,rows,tableSha256);
@@ -269,6 +284,13 @@ export async function prepare(loader, release, device, identity, files, progress
     parts = matchingMap ? parts.filter(p => p.kind === 'application') : [...parts,...blackjackInitializations(release,rows)];
     guardExistingNvs(rows,parts,'Blackjack installation would overlap existing NVS. Use manual recovery.');
   }
+  if (device.id === 'sticks3' && (dualStick || isDualStickMap(rows)))
+    protectDualStickStorage(rows, parts.map(p => ({address: p.address, length: roundUp(p.length)})));
+  if (dualStick) {
+    const digests = new Map(release.files.map(file => [file.id, file.sha256]));
+    for (const part of parts)
+      requireThat(await sha256(part.data) === digests.get(part.file), `Dual-boot payload checksum differs for ${part.file}.`);
+  }
   const changed = [];
   for (const part of parts) {
     progress('Comparing '+part.kind,0);
@@ -293,9 +315,10 @@ export async function prepare(loader, release, device, identity, files, progress
       after=new Uint8Array(length);
       // Preserve the untouched tail with one sector read, not a full-app backup.
       const used=part.data.length%sector;
-      if(used){const tail=await readVerified(loader,part.address+length-sector,sector,()=>{},listener);after.set(tail.subarray(used),part.data.length);}
+      if(used&&!(dualStick&&part.address===DUAL_STICK_TABLE)){const tail=await readVerified(loader,part.address+length-sector,sector,()=>{},listener);after.set(tail.subarray(used),part.data.length);}
       observe(listener,{type:'log',source:'CHECK',message:`Range checked without recovery backup · ${part.kind} @ ${hexAddress(part.address)} · ${length} bytes`});
     }
+    if(dualStick&&part.address===DUAL_STICK_TABLE)after.fill(255);
     after.set(part.data);
     ranges.push({address:part.address,before,after,...(before?{sha256:await sha256(before)}:{}),md5,kind:part.kind});
   }
@@ -313,6 +336,7 @@ export async function prepare(loader, release, device, identity, files, progress
   if(preserveStore)authority.push({address:WANTED_STORE,length:WANTED_STORE_BYTES});
   recoveryAuthorities.set(plan,authority);
   if(wanted)wantedAuthorities.set(plan,{mode:wanted,tableSha256,bootMd5});
+  if(dualStick)dualStickAuthorities.set(plan,{tableSha256, migration:!matchingMap});
   const extra=preserveStore?' plus prior storage for recovery':'';
   observe(listener,{type:'log',source:captureBackup?'BACKUP':'CHECK',level:'success',message:captureBackup?`${changed.length} changed ranges backed up and verified${extra} · ${backupBytes} bytes. No flash written.`:`${ranges.length} changed ranges checked. Recovery backup skipped; no flash written.`});
   return plan;
@@ -345,6 +369,14 @@ async function checkWantedRecoveryTable(ranges,device,wanted) {
   requireThat(expected,'Unsupported original table in Wanted recovery.');
 }
 
+async function checkDualStickRecoveryTable(ranges, device, original) {
+  requireThat(/^[a-f0-9]{64}$/.test(original.tableSha256), 'Invalid dual-boot recovery table digest.');
+  const table = ranges.find(r => r.address === DUAL_STICK_TABLE)?.before;
+  if (!original.migration && !table) return;
+  requireThat(table && await sha256(table) === original.tableSha256, 'Dual-boot recovery requires the verified original partition table.');
+  protectDualStickStorage(parsePartitions(table, device.flashBytes), ranges.map(r => ({address:r.address,length:r.before.length})));
+}
+
 const backupMagic = encoder.encode('BFLASH1\0');
 export async function encodeBackup(plan) {
   requireThat(plan.ranges.length>0&&plan.ranges.every(r=>r.before instanceof Uint8Array),'Create a recovery backup first.');
@@ -369,6 +401,7 @@ export async function decodeBackup(bytes, catalog) {
   const alternate = release && device ? voxelFlightAppRange(release,device) : null;
   const usesAlternate = !!alternate && manifest.tableSha256 === voxelFlightTableSha256;
   const wanted = release && device ? wantedRecovery(release,device,manifest.tableSha256) : null;
+  const dualStick = release && device && validateDualStick(release,device);
   const authority = wanted?.authority ?? (usesAlternate ? [alternate] : release && device ? recoveryAuthority(release,device) : []);
   requireThat(manifest.format === 1 && device && release && Array.isArray(manifest.ranges) && manifest.ranges.length > 0 && manifest.ranges.length <= authority.length, 'Unsupported recovery file.');
   validateIdentity(manifest.identity, device);
@@ -387,6 +420,11 @@ export async function decodeBackup(bytes, catalog) {
   if(wanted){
     await checkWantedRecoveryTable(ranges,device,wanted);
     wantedAuthorities.set(plan,wanted);
+  }
+  if(dualStick){
+    const original={tableSha256:manifest.tableSha256,migration:manifest.tableSha256!==DUAL_STICK_TABLE_SHA256};
+    await checkDualStickRecoveryTable(ranges,device,original);
+    dualStickAuthorities.set(plan,original);
   }
   return plan;
 }
@@ -411,16 +449,8 @@ export async function writeRanges(loader, ranges, field, progress = () => {}, li
     observe(listener,{type:'progress',phase:'verify',label:phase==='rollback'?'Verifying automatic recovery':phase==='restore'?'Verifying restored flash':'Verifying written flash',id,done:1,total:1,unit:'ranges',overallDone:verified,overallTotal:totalBytes});
   }
 }
-// Boot metadata is committed only after every asset and application change
-// is written and verified. Apply the same ordering to recovery.
-async function writeWantedRanges(loader,ranges,field,progress,listener,phase,attempt=()=>{}) {
-  const groups=[
-    ranges.filter(r=>r.address!==WANTED_APP&&r.address!==WANTED_TABLE&&r.address!==WANTED_OTA),
-    ranges.filter(r=>r.address===WANTED_APP),
-    ranges.filter(r=>r.address===WANTED_TABLE),
-    ranges.filter(r=>r.address===WANTED_OTA)
-  ];
-  const total=ranges.reduce((n,r)=>n+r[field].length,0);let completed=0;
+async function writeVerifiedGroups(loader,groups,field,progress,listener,phase,attempt=()=>{}) {
+  const total=groups.flat().reduce((n,r)=>n+r[field].length,0);let completed=0;
   for(const group of groups){
     if(!group.length)continue;
     const size=group.reduce((n,r)=>n+r[field].length,0);
@@ -433,17 +463,36 @@ async function writeWantedRanges(loader,ranges,field,progress,listener,phase,att
     completed+=size;
   }
 }
-function checkWantedRanges(plan,field) {
+// Finish and verify applications and assets before activating boot metadata.
+function writeWantedRanges(loader,ranges,field,progress,listener,phase,attempt) {
+  return writeVerifiedGroups(loader,[
+    ranges.filter(r=>r.address!==WANTED_APP&&r.address!==WANTED_TABLE&&r.address!==WANTED_OTA),
+    ranges.filter(r=>r.address===WANTED_APP),
+    ranges.filter(r=>r.address===WANTED_TABLE),
+    ranges.filter(r=>r.address===WANTED_OTA)
+  ],field,progress,listener,phase,attempt);
+}
+function writeDualStickRanges(loader,ranges,field,progress,listener,phase,attempt) {
+  return writeVerifiedGroups(loader,[
+    ranges.filter(r=>!isDualStickMetadata(r.address)),
+    ranges.filter(r=>r.address===0),
+    ranges.filter(r=>r.address===DUAL_STICK_TABLE),
+    ranges.filter(r=>r.address===DUAL_STICK_OTA)
+  ],field,progress,listener,phase,attempt);
+}
+function checkPinnedRanges(plan,field,message) {
   const authority=recoveryAuthorities.get(plan);
   const addresses=new Set(plan.ranges.map(r=>r.address));
   requireThat(addresses.size===plan.ranges.length && plan.ranges.every(r=>r[field] instanceof Uint8Array
-    && authority?.some(p=>p.address===r.address&&p.length===r[field].length)),'Invalid Wanted flash ranges.');
+    && authority?.some(p=>p.address===r.address&&p.length===r[field].length)),message);
 }
 export async function installTransaction(loader, plan, identify, progress = () => {}, listener = () => {}) {
   observe(listener,{type:'progress',phase:'check',label:'Rechecking device and flash before writing'});
   checkSameDevice(await identify(), plan.identity);
   const wanted=wantedAuthorities.get(plan);
-  if(wanted)checkWantedRanges(plan,'after');
+  const dualStick=dualStickAuthorities.get(plan);
+  if(wanted)checkPinnedRanges(plan,'after','Invalid Wanted flash ranges.');
+  else if(dualStick)checkPinnedRanges(plan,'after','Invalid StickS3 dual-boot flash ranges.');
   else if (plan.device==='waveshare175c' && plan.ranges.some(r=>r.address===voxelFlightAppAddress)) {
     const [range]=plan.ranges;
     const authority=recoveryAuthorities.get(plan);
@@ -466,6 +515,7 @@ export async function installTransaction(loader, plan, identify, progress = () =
   try {
     const report=p=>progress('Installing',p);
     if(wanted)await writeWantedRanges(loader,plan.ranges.filter(r=>r.address!==WANTED_STORE),'after',report,listener,'write',group=>attempted.push(...group));
+    else if(dualStick)await writeDualStickRanges(loader,plan.ranges,'after',report,listener,'write',group=>attempted.push(...group));
     else await writeRanges(loader,plan.ranges,'after',report,listener);
     return { installed:true };
   } catch (error) {
@@ -476,6 +526,7 @@ export async function installTransaction(loader, plan, identify, progress = () =
       checkSameDevice(await identify(),plan.identity);
       const report=p=>progress('Restoring previous firmware',p);
       if(wanted)await writeWantedRanges(loader,attempted,'before',report,listener,'rollback');
+      else if(dualStick)await writeDualStickRanges(loader,attempted,'before',report,listener,'rollback');
       else await writeRanges(loader,plan.ranges,'before',report,listener,'rollback');
       return { installed:false, restored:true, error };
     } catch {
@@ -488,8 +539,10 @@ export async function restoreTransaction(loader, plan, device, identify, progres
   checkSameDevice(await identify(),plan.identity);
   const authority=recoveryAuthorities.get(plan);
   const wanted=wantedAuthorities.get(plan);
+  const dualStick=dualStickAuthorities.get(plan);
   const usesAlternate=device.id==='waveshare175c' && authority?.length===1 && authority[0].address===voxelFlightAppAddress;
-  if(wanted)checkWantedRanges(plan,'before');
+  if(wanted)checkPinnedRanges(plan,'before','Invalid Wanted flash ranges.');
+  if(dualStick)checkPinnedRanges(plan,'before','Invalid StickS3 dual-boot flash ranges.');
   requireThat(plan.ranges.length > 0 && plan.ranges.every(r => authority?.some(p => p.address === r.address && p.length === r.before.length) && (wanted || usesAlternate || permittedRange(device,r.address,r.before.length) || (device.id === 'sticks3' && r.address === 0x7f0000 && r.before.length === 0x2000)) && md5Hex(r.before) === r.md5), 'Invalid recovery ranges.');
   if (usesAlternate) {
     const table=await readVerified(loader,0x8000,sector,()=>{},listener);
@@ -506,8 +559,21 @@ export async function restoreTransaction(loader, plan, device, identify, progres
     requireThat(digest===wanted.tableSha256 || digest===targetDigest
       || (damaged && wanted.mode!=='update'),'The partition layout changed. No Wanted recovery data was written.');
   }
+  if(device.id==='sticks3'){
+    const table=await readVerified(loader,DUAL_STICK_TABLE,sector,()=>{},listener);
+    let rows;
+    try{rows=parsePartitions(table,device.flashBytes);}catch{}
+    if(rows&&isDualStickMap(rows))protectDualStickStorage(rows,plan.ranges.map(r=>({address:r.address,length:r.before.length})));
+    if(dualStick){
+      await checkDualStickRecoveryTable(plan.ranges,device,dualStick);
+      const digest=await sha256(table);
+      requireThat(digest===dualStick.tableSha256 || digest===DUAL_STICK_TABLE_SHA256 || (!rows&&dualStick.migration),
+        'The partition layout changed. No dual-boot recovery data was written.');
+    }
+  }
   observe(listener,{type:'log',source:'CHECK',level:'success',message:'Recovery identity, range authority and backup checksums accepted.'});
   // Ordinary recovery also handles prior releases that changed the table itself.
   if(wanted)await writeWantedRanges(loader,plan.ranges,'before',progress,listener,'restore');
+  else if(dualStick)await writeDualStickRanges(loader,plan.ranges,'before',progress,listener,'restore');
   else await writeRanges(loader,plan.ranges,'before',progress,listener,'restore');
 }

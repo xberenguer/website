@@ -1,9 +1,9 @@
 import { ActivityPanel } from './activity.js';
 import { renderPhoenixNotes } from './phoenix-notes.js';
-import { loadSignedCatalog, RELEASE_KEY_FINGERPRINT } from './signing.js?v=20261129.11';
-import { fetchReleaseStatus, describeReleaseStatus, pinRelease } from './release-status.js?v=20261129.11';
-import { fetchFiles, inspectInstallation, prepare, encodeBackup, decodeBackup, installTransaction, restoreTransaction, requireThat } from './core.js?v=20261129.11';
-import { DeviceConnection } from './serial.js?v=20261129.11';
+import { loadSignedCatalog, RELEASE_KEY_FINGERPRINT } from './signing.js?v=20261202.3';
+import { fetchReleaseStatus, describeReleaseStatus, pinRelease } from './release-status.js?v=20261202.3';
+import { fetchFiles, inspectInstallation, prepare, encodeBackup, decodeBackup, installTransaction, restoreTransaction, requireThat } from './core.js?v=20261202.3';
+import { DeviceConnection } from './serial.js?v=20261202.3';
 import { hasProjectPreview, showProjectPreview } from './project-preview.js?v=20261202.2';
 import { manualProjects, projectRepository } from './project-directory.js?v=20261129.11';
 

@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { md5Hex,sha256,parsePartitions,samePartitions,validateIdentity,checkSameDevice,permittedRange,validateParts,fetchFiles,readVerified,inspectInstallation,prepare,encodeBackup,decodeBackup,installTransaction,restoreTransaction,roundUp } from '../core.js';
 import { validateCatalog } from '../release-status.js';
+import { DUAL_STICK_PROJECT, DUAL_STICK_CONTRACT, DUAL_STICK_PARTITIONS, DUAL_STICK_TABLE_SHA256 } from '../dual-stick.js';
 const catalog=JSON.parse(await readFile(new URL('../catalog.json',import.meta.url)));
 const encoder=new TextEncoder();
 const device=catalog.devices[0], release=catalog.releases[0];
@@ -27,6 +28,105 @@ class FakeLoader {
     for(const f of options.fileArray){this.memory.set(f.data,f.address);if(this.failOnce){this.failOnce=false;throw new Error('injected partial write');}}
   }
 }
+async function dualStickFixture(tableBytes=4096) {
+  const project=DUAL_STICK_PROJECT;
+  const bootPart=release.parts.find(p=>p.kind==='bootloader');
+  const espImage=value=>{const data=new Uint8Array(701).fill(value);data[0]=0xe9;data[3]=0x30;data[12]=9;data[13]=0;return data;};
+  const entries=[
+    ['bootloader.bin',0,'bootloader',files.get(bootPart.file).slice(bootPart.sourceOffset,bootPart.sourceOffset+15104)],
+    ['partitions.bin',0x8000,'partitions',table(DUAL_STICK_PARTITIONS).slice(0,tableBytes)],
+    ['ota-factory.bin',0xe000,'ota',new Uint8Array(8192).fill(255)],
+    ['launcher-phoenix.bin',0x10000,'application',espImage(49)],
+    ['blackjack.bin',0x410000,'application',espImage(53)],
+    ['feature-music.bin',0x616000,'assets',new Uint8Array(17).fill(7)],
+    ['feature-atlas.bin',0x73c000,'assets',new Uint8Array(23).fill(8)]
+  ];
+  const data=new Map(), parts=[], specs=[];
+  for(const [name,address,kind,bytes] of entries){
+    const id=`${project}-sticks3-0.1.0-${name}`;
+    data.set(id,bytes);
+    parts.push({file:id,sourceOffset:0,length:bytes.length,address,kind});
+    specs.push({id,url:`firmware/${id}`,bytes:bytes.length,sha256:await sha256(bytes)});
+  }
+  const r={...release,id:`${project}-sticks3-0.1.0`,project,version:'0.1.0',contract:DUAL_STICK_CONTRACT,
+    partitions:DUAL_STICK_PARTITIONS,files:specs,parts};
+  const dualCatalog={...catalog,
+    projects:[...catalog.projects.filter(p=>p.id!==project),{id:project,name:'Blackjack + Phoenix Link',category:'Games'}],
+    releases:[...catalog.releases.filter(p=>p.project!==project),r],
+    recoveryReleases:(catalog.recoveryReleases||[]).filter(p=>p.project!==project)};
+  return {r,data,dualCatalog};
+}
+test('dual-boot contract restricts the signed release to the seven exact StickS3 regions',async()=>{
+  for(const tableBytes of [3072,4096]){
+    const {r,data,dualCatalog}=await dualStickFixture(tableBytes);
+    assert.equal(validateCatalog(dualCatalog),dualCatalog);
+    assert.equal(validateParts(r,device,data).length,7);
+    for(const mutate of [x=>x.parts[4].address=0x420000,x=>x.parts[5].sourceOffset=1,x=>x.files[0].sha256='9'.repeat(64),
+      x=>x.partitions[6].offset=0x760000,x=>x.parts.pop()]){
+      const bad=structuredClone(dualCatalog);mutate(bad.releases.at(-1));assert.throws(()=>validateCatalog(bad),/dual.boot/i);
+    }
+    assert.throws(()=>validateParts({...r,project:'seeder'},device,data),/dual-boot contract belongs/);
+    assert.throws(()=>validateParts(r,{...device,flashBytes:0x2000000},data),/dual-boot contract/);
+  }
+});
+test('dual boot prompts on migration, verifies games and assets before boot metadata, and supports safe updates',async()=>{
+  const {r,data,dualCatalog}=await dualStickFixture(3072);
+  const loader=new FakeLoader();loader.memory[0xe000]=42;
+  loader.memory.fill(39,0x9000,0xe000);loader.memory.fill(47,0x770000,0x7f2000);
+  const before=loader.memory.slice();
+  assert.equal((await inspectInstallation(loader,r,device,dualCatalog)).reason,'layout');
+  const plan=await prepare(loader,r,device,identity,data);
+  assert.ok(plan.replacingMap);assert.equal(plan.ranges.length,7);
+  const saved=await decodeBackup(await encodeBackup(plan),dualCatalog);
+  assert.equal((await installTransaction(loader,plan,async()=>identity)).installed,true);
+  assert.deepEqual(loader.writes,[[0x10000,0x410000,0x616000,0x73c000],[0],[0x8000],[0xe000]]);
+  assert.equal(await sha256(loader.memory.slice(0x8000,0x9000)),DUAL_STICK_TABLE_SHA256);
+  assert.deepEqual(loader.memory.slice(0x9000,0xe000),before.slice(0x9000,0xe000));
+  assert.deepEqual(loader.memory.slice(0x770000,0x7f2000),before.slice(0x770000,0x7f2000));
+  assert.equal((await inspectInstallation(loader,r,device,dualCatalog)).reason,null);
+  assert.equal((await prepare(loader,r,device,identity,data)).ranges.length,0);
+  loader.memory[0x410000]^=1;
+  assert.deepEqual((await prepare(loader,r,device,identity,data)).ranges.map(x=>x.address),[0x410000]);
+  await restoreTransaction(loader,saved,device,async()=>identity);
+  assert.deepEqual(loader.memory,before);
+});
+test('dual boot rejects tampered downloads and current NVS or save overlap before writing',async()=>{
+  const {r,data}=await dualStickFixture();
+  const damaged=new Map(data);
+  const file=r.parts[5].file;
+  const previous=damaged.get(file).slice();previous[0]^=1;damaged.set(file,previous);
+  const loader=new FakeLoader();
+  await assert.rejects(prepare(loader,r,device,identity,damaged),/payload checksum/);
+  const rows=structuredClone(DUAL_STICK_PARTITIONS);
+  rows[3].type=1;rows[3].subtype=2;
+  loader.memory.set(table(rows),0x8000);
+  await assert.rejects(prepare(loader,r,device,identity,data),/existing NVS/);
+  rows[3].subtype=0x41;rows[3].label='rustresume';rows[6].label='other';
+  loader.memory.set(table(rows),0x8000);
+  await assert.rejects(prepare(loader,r,device,identity,data),/Blackjack save region/);
+  assert.deepEqual(loader.writes,[]);
+});
+test('switching from dual boot cannot overwrite its existing Blackjack journal',async()=>{
+  const loader=new FakeLoader(device,{partitions:DUAL_STICK_PARTITIONS});
+  const asset=new Uint8Array(512), id='replacement-assets.bin';
+  const replacement={...release,parts:[{file:id,sourceOffset:0,length:asset.length,address:0x770000,kind:'assets'}]};
+  assert.ok(permittedRange(device,0x770000,4096));
+  await assert.rejects(prepare(loader,replacement,device,identity,new Map([[id,asset]])),/Blackjack save region/);
+  assert.deepEqual(loader.writes,[]);
+});
+test('dual boot rolls back attempted groups after a late metadata write fails',async()=>{
+  const {r,data}=await dualStickFixture();
+  const loader=new FakeLoader();
+  const before=loader.memory.slice();
+  const write=loader.writeFlash.bind(loader);let fail=true;
+  loader.writeFlash=async options=>{
+    if(fail&&options.fileArray.some(f=>f.address===0x8000)){loader.failOnce=true;fail=false;}
+    await write(options);
+  };
+  const plan=await prepare(loader,r,device,identity,data);
+  assert.equal((await installTransaction(loader,plan,async()=>identity)).restored,true);
+  assert.deepEqual(loader.memory,before);
+});
 test('MD5 and SHA-256 known vectors, including multi-megabyte byte arrays',async()=>{
   assert.equal(md5Hex(encoder.encode('')),'d41d8cd98f00b204e9800998ecf8427e');assert.equal(md5Hex(encoder.encode('abc')),'900150983cd24fb0d6963f7d28e17f72');
   assert.equal(await sha256(encoder.encode('abc')),'ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad');
