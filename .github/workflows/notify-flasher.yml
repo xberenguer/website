@@ -68,3 +68,20 @@ jobs:
           GH_TOKEN: ${{ steps.app-token.outputs.token }}
           PROJECT: ${{ steps.release.outputs.project }}
         run: gh workflow run release-sync.yml --repo xberenguer/website --ref main --field "project=$PROJECT"
+      - name: Create a token for dual-boot Actions
+        if: >-
+          !cancelled() && steps.release.outputs.ready == 'true' &&
+          (steps.release.outputs.project == 'blackjack' || steps.release.outputs.project == 'phoenix')
+        id: dual-token
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
+        with:
+          client-id: ${{ inputs.app-client-id }}
+          private-key: ${{ secrets.FLASHER_DISPATCH_APP_KEY }}
+          owner: xberenguer
+          repositories: blackjack-phoenix-link
+          permission-actions: write
+      - name: Rebuild and test Blackjack + Phoenix Link
+        if: ${{ !cancelled() && steps.dual-token.outcome == 'success' }}
+        env:
+          GH_TOKEN: ${{ steps.dual-token.outputs.token }}
+        run: gh workflow run rebuild.yml --repo xberenguer/blackjack-phoenix-link --ref main
