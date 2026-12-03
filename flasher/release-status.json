@@ -50,21 +50,21 @@
     {
       "project": "blackjack",
       "repository": "xberenguer/blackjack-trainer",
-      "tag": "v0.12.12",
-      "releaseUrl": "https://github.com/xberenguer/blackjack-trainer/releases/tag/v0.12.12",
+      "tag": "v0.12.13",
+      "releaseUrl": "https://github.com/xberenguer/blackjack-trainer/releases/tag/v0.12.13",
       "state": "current",
       "message": "Latest published stable release verified.",
       "devices": [
         {
           "device": "sticks3",
-          "offeredVersion": "0.12.12"
+          "offeredVersion": "0.12.13"
         },
         {
           "device": "waveshare175c",
-          "offeredVersion": "0.12.12"
+          "offeredVersion": "0.12.13"
         }
       ],
-      "checkedAt": "2026-12-03T04:39:12+00:00"
+      "checkedAt": "2026-12-03T05:24:49+00:00"
     },
     {
       "project": "scenic-flight",
