@@ -7,6 +7,7 @@ const captures = new Map([
   ['seeder-sticks3', ['Seeder', 'Dice Seed and Coin Seed menu']],
   ['seeder-waveshare175c', ['Seeder', 'public twelve-word test example generated from fifty dice rolls of 1']],
   ['blackjack-sticks3', ['Blackjack Trainer', 'two-card hand with a $5 bet and $995 bankroll']],
+  ['blackjack-phoenix-link-sticks3', ['Blackjack + Phoenix Link', 'the two-game selector with Blackjack and Confucius Say']],
   ['blackjack-waveshare175c', ['Blackjack Trainer', 'two-card hand with a $5 bet and $995 bankroll']],
   ['phoenix-sticks3', ['Phoenix Link', 'Confucius Say reels and credit meter']],
   ['stopwatch-waveshare175c', ['Stopwatch', 'running time of 1 minute and 23.47 seconds']],

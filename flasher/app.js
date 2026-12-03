@@ -1,16 +1,16 @@
-import { ActivityPanel } from './activity.js';
+import { ActivityPanel } from './activity.js?v=20261202.4';
 import { renderPhoenixNotes } from './phoenix-notes.js';
 import { loadSignedCatalog, RELEASE_KEY_FINGERPRINT } from './signing.js?v=20261202.3';
 import { fetchReleaseStatus, describeReleaseStatus, pinRelease } from './release-status.js?v=20261202.3';
 import { fetchFiles, inspectInstallation, prepare, encodeBackup, decodeBackup, installTransaction, restoreTransaction, requireThat } from './core.js?v=20261202.3';
 import { DeviceConnection } from './serial.js?v=20261202.3';
-import { hasProjectPreview, showProjectPreview } from './project-preview.js?v=20261202.2';
+import { hasProjectPreview, showProjectPreview } from './project-preview.js?v=20261202.4';
 import { manualProjects, projectRepository } from './project-directory.js?v=20261129.11';
 
 const $ = id => document.getElementById(id);
 const supportsUSB = isSecureContext && !!navigator.serial && !!crypto.subtle;
 let catalog, releaseStatus, selectedDevice, device, release, connection, identity, plan, recoveryPlan, inspection, downloadedFiles;
-let busy = false, mutating = false, saved = false;
+let busy = false, mutating = false, saved = false, closingUSB;
 const verifiedPorts = new Map();
 const previewProjects = new Map();
 const projectHomeLinks = new Map([
@@ -27,6 +27,7 @@ const phaseTitles = {
   restore:'Restoring backup', verify:'Verifying firmware', rollback:'Restoring previous firmware'
 };
 const onEvent = event => {
+  if(closingUSB&&event.type==='progress')return;
   activity.event(event);
   if(event.type!=='progress')return;
   const title=phaseTitles[event.phase];
@@ -66,6 +67,10 @@ function backupOffer(){
 function errorMessage(error) {
   return error?.name === 'NotFoundError' ? 'Connection cancelled. No flash was written.' : String(error?.message || error);
 }
+function unsupportedPartitionLayout(error) {
+  return error?.name==='UnsupportedLayout'||/^(?:Unrecognized partition table|Incomplete partition table|Partition checksum mismatch|Invalid partition checksum record|Unexpected data after partition|Invalid partition label|Partition outside flash capacity|Unaligned partition|Duplicate or overlapping partitions|Missing partition table terminator|Factory partition map differs)/.test(error?.message);
+}
+const usbCleanupHint='Unplug your device, reconnect it, then reload the flasher.';
 function renderDevices() {
   $('devices').replaceChildren(...catalog.devices.map(d => {
     const b = el('button',undefined,'device'); b.type = 'button'; b.dataset.device=d.id; b.setAttribute('aria-pressed',String(selectedDevice?.id === d.id)); b.setAttribute('aria-label',`Select ${d.name}`);
@@ -217,6 +222,9 @@ function openInstaller(r,restore) {
   if(!$('installer').open)$('installer').showModal();
 }
 async function connectDevice() {
+  if(closingUSB){
+    const error=new Error(usbCleanupHint);error.name='USBClosing';throw error;
+  }
   activity.start('connect','Connecting to device');
   status('Connecting','Choose the USB port if your browser asks.');
   const serial=navigator.serial;
@@ -227,6 +235,8 @@ async function connectDevice() {
   identity=await connection.connect(port,device);
   verifiedPorts.set(device.id,port);
   if(!recoveryPlan){
+    activity.start('check','Checking the device partition layout');
+    status('Checking partition layout','Leave the USB cable connected.');
     inspection=await inspectInstallation(connection.loader,release,device,catalog,onEvent);
     if(inspection.wantedBootIncompatible){
       const error=new Error('This Waveshare has an unrecognized bootloader. No flash was written.');
@@ -243,8 +253,16 @@ async function connectDevice() {
   }
 }
 async function disconnectDevice(reset=false) {
-  try{await connection?.close(reset);}
-  finally{connection=null;identity=null;inspection=null;plan=null;downloadedFiles=null;saved=false;}
+  const current=connection;
+  connection=null;identity=null;inspection=null;plan=null;downloadedFiles=null;saved=false;
+  if(!current)return;
+  let timer;
+  closingUSB=Promise.resolve().then(()=>current.close(reset)).finally(()=>{closingUSB=null;});
+  try{
+    await Promise.race([closingUSB,new Promise((_,reject)=>{
+      timer=setTimeout(()=>reject(new Error('USB did not close in time. '+usbCleanupHint)),4000);
+    })]);
+  }finally{clearTimeout(timer);}
 }
 async function finishVerified(title,message,verified,level='success') {
   status('Restarting device','Keep USB connected until the installer finishes.');
@@ -262,17 +280,25 @@ async function stopOperation(error,title,retry) {
   const connected=!!identity;
   const cancelled=!connection&&error.name==='NotFoundError';
   if(!connected)verifiedPorts.delete(device.id);
-  try{await disconnectDevice(connected&&!mutating);}catch(closeError){activity.log.add(String(closeError),'warning','USB');}
   activity.fail();
-  const unsupported=error.name==='UnsupportedLayout';
-  activity.log.add(cancelled?errorMessage(error):String(error.message||error),'error');
-  status(cancelled?'USB selection cancelled':unsupported?'Unsupported partition layout':title,
-    cancelled?'Click again to select your device.':unsupported?error.message:
-    connected?(mutating?'Reconnect in flashing mode to retry. See the console for details.':'Check the console for details. No flash was written.'):
-    $('recovery-guide').textContent,'error');
+  const unsupported=!mutating&&unsupportedPartitionLayout(error);
+  const cleanupPending=error.name==='USBClosing';
+  const cause=errorMessage(error);
+  const heading=cancelled?'USB selection cancelled':unsupported?'Unsupported partition layout':cleanupPending?'USB is still closing':title;
+  const message=cancelled?'Click again to select your device.':
+    unsupported?cause+(cause.includes('No flash was written.')?'':' No flash was written.')+' Choose compatible firmware or see the project manual for recovery.':
+    cleanupPending?cause:connected?(mutating?'Reconnect in flashing mode to retry. See the console for details.':cause+' No flash was written.'):
+    $('recovery-guide').textContent;
+  if(!cancelled)activity.log.add(cause,'error');
+  status(heading,message,'error');
   $(retry).textContent='Try again';
   $('backup-offer').hidden=true;
   actions(retry);
+  try{await disconnectDevice(connected&&!mutating);}catch(closeError){
+    verifiedPorts.delete(device.id);
+    activity.log.add(String(closeError),'warning','USB');
+    if(closingUSB)$('status').textContent=message+' '+usbCleanupHint;
+  }
 }
 async function prepareInstallation(backup){
   if(plan&&(!backup||plan.backupCaptured))return plan;
@@ -331,8 +357,8 @@ async function runFirmware(mode) {
     if(!connection){
       await connectDevice();
       if(inspection?.reason==='layout'||inspection?.voxelFlightLayout){
-        activity.finish(0,'Device connected');
-        status('Device connected','Review the backup option before installing.');
+        activity.pause(0,'Waiting for your choice');
+        status('Review backup option',inspection.voxelFlightLayout?'Save a recovery file to continue.':'Back up the current firmware or continue with installation.');
         $('install').textContent=inspection.voxelFlightLayout?'Install firmware':'Install without backup';
         actions('install');
         backupOffer();

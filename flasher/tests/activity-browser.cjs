@@ -50,6 +50,10 @@ const {chromium}=require(process.env.FLASHER_PLAYWRIGHT_MODULE||'playwright');
    async identify(){return {chip:'ESP32-S3',imageChipId:9,capacity:this.device.flashBytes,mac:'12:34:56:78:9a:bc'};}
    async close(reset){
      (window.__disconnects??=[]).push(reset);
+     if(window.__holdClose){
+       this.onEvent({type:'progress',phase:'check',label:'Late USB event'});
+       await new Promise(r=>window.__finishClose=()=>{window.__holdClose=false;r();});
+     }
      if(window.__restartFails&&reset)throw Error('Synthetic reset failure');
    }
  }
@@ -135,11 +139,13 @@ const {chromium}=require(process.env.FLASHER_PLAYWRIGHT_MODULE||'playwright');
   assert.equal(await currentPreview(stickPicker).getAttribute('data-project'),'seeder');
   assert.equal(await previewButton.getAttribute('aria-pressed'),'true');
   if(out)await page.locator('#devices').screenshot({path:path.join(out,'scenic-flight-preview.png')});
+  await previewButton.scrollIntoViewIfNeeded();
   await previewButton.focus();
-  const keyboardScroll=await page.evaluate(()=>scrollY);
+  await page.evaluate(()=>scrollTo({top:scrollY,behavior:'instant'}));
+  const previewTop=await previewButton.evaluate(button=>button.getBoundingClientRect().top);
   await previewButton.press('Space');
   assert.equal(await currentPreview(roundPicker).getAttribute('data-project'),'scenic-flight');
-  assert.equal(await page.evaluate(()=>scrollY),keyboardScroll);
+  assert.equal(await previewButton.evaluate(button=>button.getBoundingClientRect().top),previewTop);
   assert.equal(await previewButton.evaluate(button=>document.activeElement===button),true);
   await page.evaluate(()=>window.__intervals[60000]());
   await page.evaluate(()=>window.__intervals[300000]());
@@ -166,6 +172,20 @@ const {chromium}=require(process.env.FLASHER_PLAYWRIGHT_MODULE||'playwright');
   assert.equal(await stickPicker.locator('.device-text strong').textContent(),'M5Stack StickS3');
   const stickRender=currentPreview(stickPicker).locator('.project-preview-stick-render');
   assert.match(await stickRender.getAttribute('href'),/\/phoenix-sticks3-render\.webp\?/);
+  if(catalog.releases.some(r=>r.project==='blackjack-phoenix-link'&&r.device==='sticks3')){
+   const dualCard=page.locator('#projects > [data-project="blackjack-phoenix-link"]');
+   const [image]=await Promise.all([
+    page.waitForResponse(response=>response.url().includes('/blackjack-phoenix-link-sticks3-render.webp?')),
+    dualCard.click({position:{x:40,y:35}}),
+   ]);
+   assert.equal(image.ok(),true);
+   await waitPreview(stickPicker,'blackjack-phoenix-link');
+   assert.match(await stickRender.getAttribute('href'),/\/blackjack-phoenix-link-sticks3-render\.webp\?/);
+   assert.equal(await installer.isHidden(),true);
+   if(out)await stickPicker.screenshot({path:path.join(out,'blackjack-phoenix-link-preview.png')});
+   await page.getByRole('button',{name:'View screen for Phoenix Link',exact:true}).click();
+   await waitPreview(stickPicker,'phoenix');
+  }
   assert.equal(await stickRender.evaluate(image=>getComputedStyle(image).filter),'none');
   assert.equal(await currentPreview(roundPicker).getAttribute('data-project'),'seeder');
   assert.equal(await page.locator('dialog[open]').count(),0);
@@ -346,7 +366,10 @@ const {chromium}=require(process.env.FLASHER_PLAYWRIGHT_MODULE||'playwright');
   await choose(blackjack);
   await page.evaluate(()=>{window.__foreignLayout=true;});
   await install.click();
-  await settled('Device connected');
+  await settled('Review backup option');
+  assert.equal(await page.locator('#progress-value').textContent(),'Paused');
+  assert.equal(await page.locator('#progress').isHidden(),true);
+  assert.equal(await page.locator('#offer-backup').isEnabled(),true);
   assert.equal(await page.locator('#backup-offer-title').textContent(),'Storage layout will change');
   assert.equal(await page.evaluate(()=>window.__writeCalls),undefined);
   assert.equal(await install.textContent(),'Install without backup');
@@ -360,7 +383,7 @@ const {chromium}=require(process.env.FLASHER_PLAYWRIGHT_MODULE||'playwright');
    await choose(r);
    await page.evaluate(()=>{window.__voxelFlightLayout=true;});
    await install.click();
-   await settled('Device connected');
+   await settled('Review backup option');
    assert.equal(await page.locator('#backup-offer-title').textContent(),'Voxel Flight layout detected');
    assert.equal(await install.isDisabled(),true);
    await page.locator('#offer-backup').click();
@@ -381,6 +404,27 @@ const {chromium}=require(process.env.FLASHER_PLAYWRIGHT_MODULE||'playwright');
   assert.equal(await page.locator('#progress-value').textContent(),'Stopped');
   assert.equal(await page.evaluate(()=>window.__writeCalls),undefined);
   assert.doesNotMatch(await page.locator('#activity-log').textContent(),/Downloading firmware/);
+
+  // An unrecognized table reports the error before USB cleanup. A stalled
+  // native close cannot leave the inspector running or permit overlapping USB.
+  await choose(blackjack);
+  await page.evaluate(()=>{window.__damagedTable=true;window.__holdClose=true;});
+  await install.click();
+  await page.waitForFunction(()=>window.__finishClose);
+  assert.equal(await page.locator('#stage').textContent(),'Unsupported partition layout');
+  assert.equal(await page.locator('#progress-value').textContent(),'Stopped');
+  assert.equal(await page.locator('#progress').isHidden(),true);
+  assert.equal(await page.locator('#activity-state').textContent(),'Stopped');
+  assert.match(await page.locator('#status').textContent(),/No flash was written/);
+  await page.waitForFunction(()=>!document.getElementById('close-dialog').disabled);
+  assert.match(await page.locator('#status').textContent(),/Unplug your device/);
+  await install.click();
+  await settled('USB is still closing');
+  assert.equal(await page.evaluate(()=>window.__portRequests),1);
+  assert.equal(await page.evaluate(()=>window.__writeCalls),undefined);
+  await page.evaluate(()=>{window.__finishClose();window.__damagedTable=false;});
+  await install.click();
+  await settled('Installed & verified');
   assert.deepEqual(errors,[]);
   console.log('PASS actual Chrome: one-click compatible installs, verified restart and disconnect, known port reuse, no-op update, recovery, layout backup gates, failed write and reset handling, progress and log export. Simulated USB only.');
  }finally{await browser.close();await new Promise(r=>server.close(r));}
