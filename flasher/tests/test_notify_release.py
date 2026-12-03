@@ -80,10 +80,28 @@ class NotifyReleaseTests(unittest.TestCase):
                                                      published_tag=tag))
                 self.assertEqual(len(provider.calls), 3)
 
-    def test_only_a_seeder_publisher_can_use_an_explicit_tag(self):
+    def test_only_approved_publishers_can_use_an_explicit_tag(self):
         provider = Provider()
-        with self.assertRaisesRegex(NOTIFY.SYNC.Invalid, 'requires a Seeder publisher'):
+        with self.assertRaisesRegex(NOTIFY.SYNC.Invalid, 'requires an approved publisher'):
             NOTIFY.ready_release(CONFIG, provider, BLACKJACK, 'workflow_dispatch', '', published_tag=TAG)
+        self.assertEqual(provider.calls, [])
+
+    def test_dual_boot_publisher_requires_its_exact_checked_latest_tag(self):
+        project = next(entry for entry in CONFIG['projects'] if entry['project'] == 'blackjack-phoenix-link')
+        tag = 'v0.1.3'
+        for event in ('push', 'workflow_dispatch'):
+            with self.subTest(event=event):
+                provider = Provider(tag=tag, required_checks=project['requiredChecks'])
+                self.assertTrue(NOTIFY.ready_release(CONFIG, provider, project['repository'], event, '',
+                                                     published_tag=tag))
+                self.assertEqual(len(provider.calls), 3)
+        provider = Provider(tag=tag, required_checks=project['requiredChecks'])
+        self.assertFalse(NOTIFY.ready_release(CONFIG, provider, project['repository'], 'push', '',
+                                             published_tag='v0.1.2'))
+        self.assertEqual(provider.calls, ['releases/latest'])
+        provider = Provider()
+        with self.assertRaisesRegex(NOTIFY.SYNC.Invalid, 'release or manual sync'):
+            NOTIFY.ready_release(CONFIG, provider, project['repository'], 'push', '')
         self.assertEqual(provider.calls, [])
 
     def test_wanted_development_channel_accepts_a_published_prerelease(self):

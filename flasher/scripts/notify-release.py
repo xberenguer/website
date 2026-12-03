@@ -19,8 +19,8 @@ def ready_release(config, github, repository, event, event_tag, *, published_tag
     SYNC.need(len(entries) == 1 and entries[0]['repository'] == repository,
               'The caller does not match the release configuration')
     if published_tag:
-        SYNC.need(project == 'seeder' and event in ('push', 'workflow_dispatch'),
-                  'An explicit tag requires a Seeder publisher job')
+        SYNC.need(project in ('seeder', 'blackjack-phoenix-link') and event in ('push', 'workflow_dispatch'),
+                  'An explicit tag requires an approved publisher job')
     else:
         SYNC.need(event in ('release', 'workflow_dispatch'), 'A release or manual sync is required')
     expected_tag = published_tag or (event_tag if event == 'release' else None)
