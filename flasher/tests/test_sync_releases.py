@@ -517,6 +517,28 @@ class DualStickAdapterTests(unittest.TestCase):
         self.assertEqual(dual_status['state'],'current')
         self.assertTrue(dual_status['checkedAt'])
 
+    def test_qualifies_shared_startup_preference_without_writing_it(self):
+        self.alter(lambda m,p: m.update(boot_preference=copy.deepcopy(S.D.BOOT_PREFERENCE)))
+        entries, blobs = self.adapt()
+        self.assertEqual(len(entries), 1)
+        for part in entries[0]['parts']:
+            self.assertLessEqual(part['address'] + (part['length'] + 4095)//4096*4096,
+                                 0x7fe000)
+
+    def test_rejects_changed_shared_startup_preference_contract(self):
+        for field, value in [
+            ('format', 'DBP2'), ('schema_version', True), ('record_bytes', 64),
+            ('sector_bytes', 8192), ('sectors', ['0x7f0000', '0x7f1000']),
+            ('modes', {'selector': 0, 'blackjack': 2, 'phoenix': 1}),
+        ]:
+            with self.subTest(field=field):
+                self.setUp()
+                descriptor = copy.deepcopy(S.D.BOOT_PREFERENCE)
+                descriptor[field] = value
+                self.alter(lambda m,p: m.update(boot_preference=descriptor))
+                with self.assertRaisesRegex(S.Invalid, 'startup preference descriptor'):
+                    self.adapt()
+
     def test_rejects_modified_members_and_protected_write_addresses(self):
         for mutate, message in [
             (lambda m,p: p.update({'extra.txt':b'An unrelated note.'}), 'ZIP members'),

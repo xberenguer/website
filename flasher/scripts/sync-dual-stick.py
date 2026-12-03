@@ -27,6 +27,11 @@ PARTITIONS = [dict(type=t, subtype=s, offset=address, size=size, label=label, fl
 BY_LABEL = {p['label']: p for p in PARTITIONS}
 PROTECTED = {name: dict(address=f"0x{BY_LABEL[name]['offset']:06x}", bytes=BY_LABEL[name]['size'])
              for name in ('nvs', 'rustresume', 'rustsave')}
+BOOT_PREFERENCE = {
+    'format': 'DBP1', 'schema_version': 1, 'record_bytes': 32, 'sector_bytes': SECTOR,
+    'sectors': ['0x7fe000', '0x7ff000'],
+    'modes': {'selector': 0, 'blackjack': 1, 'phoenix': 2},
+}
 # Public ZIP filename, catalog kind, flash region, address, capacity.
 WRITES = [
     ('bootloader.bin', 'bootloader', 'bootloader', 0, 0x8000),
@@ -74,6 +79,9 @@ def validate_payloads(S, payloads, ver):
          and manifest.get('flash_bytes') == FLASH_BYTES
          and S.equal(manifest.get('protected_regions'), PROTECTED),
          'Dual-boot manifest identity or protected layout differs')
+    if 'boot_preference' in manifest:
+        need(S.equal(manifest['boot_preference'], BOOT_PREFERENCE),
+             'Dual-boot startup preference descriptor differs')
     need(S.P.sums(payloads['SHA256SUMS']) ==
          {name: S.sha(data) for name, data in payloads.items() if name != 'SHA256SUMS'},
          'Dual-boot member checksums differ')
@@ -87,6 +95,8 @@ def validate_payloads(S, payloads, ver):
              and end <= FLASH_BYTES and all(end <= int(p['address'], 16)
              or address >= int(p['address'], 16) + p['bytes'] for p in PROTECTED.values()),
              'Dual-boot write would exceed its slot or touch a protected region')
+        need(end <= int(BOOT_PREFERENCE['sectors'][0], 16),
+             'Dual-boot update would erase the shared startup preference')
         if kind in ('application', 'bootloader'):
             need(len(blob) > 256 and blob[23] == 1 and S.image(blob, 0, len(blob), FLASH_BYTES) == len(blob),
                  'Dual-boot ESP image has unexpected padding or lacks its digest')
