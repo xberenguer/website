@@ -131,13 +131,26 @@ export function validateParts(release, device, files) {
 }
 function wantedPath(release,device,rows,digest) {
   if (device.id !== 'waveshare175c') return null;
+  if (digest===voxelFlightTableSha256 && voxelFlightAppRange(release,device)) return null;
   if (isWantedMap(rows,digest)) {
     if (isWanted(release)) return 'update';
     if (canSwitchFromWanted(release,device)) return 'switch';
-  } else if (isWanted(release) && ((digest===STOCK_WAVESHARE_TABLE_SHA256&&isStockWaveshareMap(rows)) || digest === voxelFlightTableSha256)) {
-    return 'migrate';
   }
+  // A verified board bootloader can boot the selected, checked target map.
+  // Existing app labels, app addresses and OTA slots do not grant or deny this
+  // replacement. The bounded release contract defines every writable range.
+  if (isWanted(release)) return 'migrate';
+  if (canSwitchFromWanted(release,device) && !samePartitions(rows,release.partitions)) return 'switch';
   return null;
+}
+function installationRows(table,release,device) {
+  try { return parsePartitions(table,device.flashBytes); }
+  catch (error) {
+    // Recovery of an erased/interrupted table still requires the independently
+    // checked retained bootloader below. Other firmware gets no such grant.
+    if (device.id==='waveshare175c' && (isWanted(release)||canSwitchFromWanted(release,device))) return [];
+    throw error;
+  }
 }
 function allowedWantedBoot(digest,tableSha256) {
   // A transition back to stock retains either previously approved bootloader.
@@ -214,7 +227,7 @@ export async function inspectInstallation(loader, release, device, catalog, list
   validateWanted(release,device);
   const dualStick=validateDualStick(release,device);
   const table=await readVerified(loader,0x8000,sector,()=>{},listener);
-  const rows=parsePartitions(table,device.flashBytes);
+  const rows=installationRows(table,release,device);
   const tableSha256=await sha256(table);
   const switchesToPhoenix=phoenixFromDualStick(release,device,rows,tableSha256);
   const matchingMap=samePartitions(rows,release.partitions)&&(!dualStick||tableSha256===DUAL_STICK_TABLE_SHA256);
@@ -258,7 +271,7 @@ export async function prepare(loader, release, device, identity, files, progress
   progress('Reading partition table',0);
   observe(listener,{type:'progress',phase:'check',label:'Reading partition table'});
   const table = await readVerified(loader, 0x8000, sector,()=>{},listener);
-  const rows = parsePartitions(table, device.flashBytes);
+  const rows = installationRows(table,release,device);
   const tableSha256 = await sha256(table);
   const switchesToPhoenix=phoenixFromDualStick(release,device,rows,tableSha256);
   const matchingMap = samePartitions(rows, release.partitions) && (!dualStick || tableSha256 === DUAL_STICK_TABLE_SHA256);
@@ -267,11 +280,11 @@ export async function prepare(loader, release, device, identity, files, progress
   const wanted=wantedPath(release,device,rows,tableSha256);
   const bootMd5=wanted?await wantedBootMd5(loader):null;
   if(wanted)requireThat(allowedWantedBoot(bootMd5,tableSha256),'Unrecognized retained Waveshare bootloader. No flash was written.');
-  const layoutMessage=wanted==='migrate'?'approved Wanted migration':wanted?'verified Wanted layout':voxelFlightLayout?'Voxel Flight layout, app only':matchingMap?'matching layout':'different layout';
+  const layoutMessage=wanted==='migrate'?'automatic game layout replacement':wanted==='switch'?'automatic factory layout repair':wanted?'verified game layout':voxelFlightLayout?'Voxel Flight layout, app only':matchingMap?'matching layout':'different layout';
   observe(listener,{type:'log',source:'CHECK',message:`Partition table checked · ${layoutMessage}`});
   if (release.project === 'scenic-flight') requireThat(voxelFlightLayout && matchingMap, 'Scenic Flight requires the verified Voxel Flight partition table.');
   if (device.id === 'waveshare175c') requireThat((!isWanted(release)&&matchingMap) || voxelFlightLayout || wanted, 'Factory partition map differs. This release does not support the connected Waveshare partition layout.');
-  if (voxelFlightLayout) parts = [{...parts[0],address:alternateRange.address}];
+  if (voxelFlightLayout && !wanted) parts = [{...parts[0],address:alternateRange.address}];
   if (isWanted(release)||wanted==='switch') {
     // The layout grant is narrow enough to reject even a caller-supplied payload
     // that bypassed the normal signed download pipeline.
@@ -288,10 +301,11 @@ export async function prepare(loader, release, device, identity, files, progress
     parts.push({address:WANTED_TABLE,length:data.length,kind:'partitions',data},
       {address:WANTED_OTA,length:8192,kind:'ota',data:new Uint8Array(8192).fill(255)});
   }
-  if (wanted) guardExistingNvs(rows,parts,'Wanted layout operation would overlap existing NVS.');
+  // A layout replacement can reuse an old project's app/settings storage.
+  // Its fixed target never touches the board's factory data or bootloader.
   if (isBlackjack(release)) {
     parts = matchingMap ? parts.filter(p => p.kind === 'application') : [...parts,...blackjackInitializations(release,rows)];
-    guardExistingNvs(rows,parts,'Blackjack installation would overlap existing NVS. Use manual recovery.');
+    if (!wanted) guardExistingNvs(rows,parts,'Blackjack installation would overlap existing NVS. Use manual recovery.');
   }
   if(device.id==='sticks3'&&release.project==='phoenix')
     guardExistingNvs(rows,parts,'Phoenix Link installation would overlap existing NVS.');
@@ -315,7 +329,7 @@ export async function prepare(loader, release, device, identity, files, progress
     if(differs)changed.push(part);
     observe(listener,{type:'log',source:'CHECK',message:`${part.kind} @ ${hexAddress(part.address)} · ${part.data.length} bytes · ${differs?'update required':'already matches; skipped'}`});
   }
-  const ranges = [];const captureBackup=voxelFlightLayout||options.backup!==false;
+  const ranges = [];const captureBackup=options.backup!==false;
   const preserveStore=wanted==='migrate'&&captureBackup;
   const backupBytes=changed.reduce((n,p)=>n+roundUp(p.data.length),preserveStore?WANTED_STORE_BYTES:0);let backedUp=0;
   for (let i = 0; i < changed.length; i++) {
@@ -359,7 +373,7 @@ export async function prepare(loader, release, device, identity, files, progress
   return plan;
 }
 
-function wantedRecovery(release,device,tableSha256) {
+function wantedRecovery(release,device,tableSha256,hasOriginalTable=false) {
   if (validateWanted(release,device)) {
     requireThat(/^[0-9a-f]{64}$/.test(tableSha256),'Invalid Wanted recovery base table digest.');
     const mode=tableSha256===WANTED_TABLE_SHA256?'update':'migrate';
@@ -368,7 +382,7 @@ function wantedRecovery(release,device,tableSha256) {
     if(mode==='migrate')authority.push({address:WANTED_STORE,length:WANTED_STORE_BYTES});
     return {mode,tableSha256,authority};
   }
-  if (tableSha256===WANTED_TABLE_SHA256 && canSwitchFromWanted(release,device)) {
+  if (hasOriginalTable && tableSha256!==STOCK_WAVESHARE_TABLE_SHA256 && canSwitchFromWanted(release,device)) {
     return {mode:'switch',tableSha256,authority:[
       {address:WANTED_APP,length:roundUp(release.parts[0].length)},
       {address:WANTED_TABLE,length:4096}, {address:WANTED_OTA,length:8192}
@@ -380,10 +394,9 @@ async function checkWantedRecoveryTable(ranges,device,wanted) {
   if (wanted.mode==='update') return;
   const data=ranges.find(r=>r.address===WANTED_TABLE)?.before;
   requireThat(data instanceof Uint8Array && await sha256(data)===wanted.tableSha256,'Wanted recovery requires its verified original partition table.');
-  const rows=parsePartitions(data,device.flashBytes);
-  const expected=wanted.mode==='switch'?isWantedMap(rows,wanted.tableSha256):
-    (wanted.tableSha256===STOCK_WAVESHARE_TABLE_SHA256&&isStockWaveshareMap(rows))||wanted.tableSha256===voxelFlightTableSha256;
-  requireThat(expected,'Unsupported original table in Wanted recovery.');
+  // Exact original bytes may be a custom or interrupted layout. Recovery is
+  // confined to the release's pinned ranges and rechecks the board bootloader.
+  requireThat(data.length===sector,'Incomplete original Waveshare recovery table.');
 }
 
 async function checkDualStickRecoveryTable(ranges, device, original) {
@@ -417,7 +430,8 @@ export async function decodeBackup(bytes, catalog) {
     .find(r => r.id === manifest.release && r.device === manifest.device);
   const alternate = release && device ? voxelFlightAppRange(release,device) : null;
   const usesAlternate = !!alternate && manifest.tableSha256 === voxelFlightTableSha256;
-  const wanted = release && device ? wantedRecovery(release,device,manifest.tableSha256) : null;
+  const wanted = release && device ? wantedRecovery(release,device,manifest.tableSha256,
+    Array.isArray(manifest.ranges) && manifest.ranges.some(r=>r.address===WANTED_TABLE)) : null;
   const dualStick = release && device && validateDualStick(release,device);
   const authority = wanted?.authority ?? (usesAlternate ? [alternate] : release && device ? recoveryAuthority(release,device) : []);
   requireThat(manifest.format === 1 && device && release && Array.isArray(manifest.ranges) && manifest.ranges.length > 0 && manifest.ranges.length <= authority.length, 'Unsupported recovery file.');
@@ -516,9 +530,11 @@ export async function installTransaction(loader, plan, identify, progress = () =
     const authority=recoveryAuthorities.get(plan);
     requireThat(plan.ranges.length===1 && authority?.length===1
       && authority[0].address===range.address && authority[0].length===range.after.length
-      && range.before instanceof Uint8Array && range.before.length===range.after.length
-      && md5Hex(range.before)===range.md5 && plan.tableSha256===voxelFlightTableSha256,
-      'A verified Voxel Flight application backup is required.');
+      && (range.before instanceof Uint8Array
+        ? range.before.length===range.after.length && md5Hex(range.before)===range.md5
+        : plan.backupCaptured===false && /^[0-9a-f]{32}$/.test(range.md5))
+      && plan.tableSha256===voxelFlightTableSha256,
+      'A verified Voxel Flight application plan is required.');
   } else if(plan.device==='waveshare175c'){
     requireThat(plan.ranges.every(r=>permittedRange({id:plan.device,flashBytes:plan.identity.capacity},r.address,r.after.length)),
       'Waveshare install requests an unsupported address.');

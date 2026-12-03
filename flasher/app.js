@@ -1,9 +1,9 @@
 import { ActivityPanel } from './activity.js?v=20261202.4';
 import { renderPhoenixNotes } from './phoenix-notes.js';
-import { loadSignedCatalog, RELEASE_KEY_FINGERPRINT } from './signing.js?v=20261202.5';
-import { fetchReleaseStatus, describeReleaseStatus, pinRelease } from './release-status.js?v=20261202.5';
-import { fetchFiles, inspectInstallation, prepare, encodeBackup, decodeBackup, installTransaction, restoreTransaction, requireThat } from './core.js?v=20261202.5';
-import { DeviceConnection } from './serial.js?v=20261202.5';
+import { loadSignedCatalog, RELEASE_KEY_FINGERPRINT } from './signing.js?v=20261202.6';
+import { fetchReleaseStatus, describeReleaseStatus, pinRelease } from './release-status.js?v=20261202.6';
+import { fetchFiles, inspectInstallation, prepare, encodeBackup, decodeBackup, installTransaction, restoreTransaction, requireThat } from './core.js?v=20261202.6';
+import { DeviceConnection } from './serial.js?v=20261202.6';
 import { hasProjectPreview, showProjectPreview } from './project-preview.js?v=20261202.4';
 import { manualProjects, projectRepository } from './project-directory.js?v=20261129.11';
 
@@ -39,7 +39,7 @@ function lock(value) {
   busy=value;
   for(const id of ['close-dialog','install','prepare','save','restore','restore-open','offer-backup'])$(id).disabled=value;
   if(!value){
-    $('install').disabled=!supportsUSB||!!recoveryPlan||(inspection?.voxelFlightLayout&&!saved);
+    $('install').disabled=!supportsUSB||!!recoveryPlan;
     $('restore').disabled=!supportsUSB||!recoveryPlan;
     $('prepare').disabled=!supportsUSB||!!recoveryPlan;
     $('save').disabled=!plan?.backupCaptured;
@@ -56,7 +56,7 @@ function backupOffer(){
     $('backup-offer-title').textContent=plan?.backupCaptured?'Recovery backup ready':'Voxel Flight layout detected';
     $('backup-offer-message').textContent='The installer replaces only the current app. The partition table and storage stay in place.';
     $('offer-backup').textContent=plan?.backupCaptured?'Save backup':'Create backup';
-    $('backup-offer-hint').textContent='Save a recovery file before installing.';
+    $('backup-offer-hint').textContent='A recovery backup is optional.';
     return;
   }
   $('backup-offer-title').textContent=plan?.backupCaptured?'Recovery backup ready':'Storage layout will change';
@@ -344,7 +344,6 @@ $('save').onclick=async()=>{
     if(handle){const writer=await handle.createWritable();await writer.write(bytes);await writer.close();saved=true;status('Backup saved','The recovery file was saved on your computer.');}
     else{
       const url=URL.createObjectURL(new Blob([bytes],{type:'application/octet-stream'}));const a=link('',url);a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),60000);
-      if(inspection?.voxelFlightLayout) saved=window.confirm('Has the recovery file downloaded? Confirm only after saving it to your computer.');
       status(saved?'Backup saved':'Backup download requested',saved?'You can now install the firmware.':'Keep the recovery file if you want to restore this firmware later.');
     }
     activity.finish(0,'Optional backup ready');backupOffer();
@@ -352,21 +351,13 @@ $('save').onclick=async()=>{
   finally{lock(false);}
 };
 async function runFirmware(mode) {
-  if(busy||!supportsUSB||(mode==='restore')!==!!recoveryPlan||(inspection?.voxelFlightLayout&&!saved))return;
+  if(busy||!supportsUSB||(mode==='restore')!==!!recoveryPlan)return;
   lock(true);
   actions();
   $('backup-offer').hidden=true;
   try{
     if(!connection){
       await connectDevice();
-      if(inspection?.reason==='layout'||inspection?.voxelFlightLayout){
-        activity.pause(0,'Waiting for your choice');
-        status('Review backup option',inspection.voxelFlightLayout?'Save a recovery file to continue.':'Back up the current firmware or continue with installation.');
-        $('install').textContent=inspection.voxelFlightLayout?'Install firmware':'Install without backup';
-        actions('install');
-        backupOffer();
-        return;
-      }
     }
     if(mode==='restore'){
       activity.start('restore','Checking recovery backup');
@@ -377,7 +368,6 @@ async function runFirmware(mode) {
     }
     activity.start('write','Checking firmware before flashing');
     await prepareInstallation(false);
-    requireThat(!inspection?.voxelFlightLayout||plan.backupCaptured,'Save a recovery file before installing.');
     if(!plan.ranges.length){
       await finishVerified('Already up to date','Device restarted and USB disconnected.','Firmware already matches');
       return;

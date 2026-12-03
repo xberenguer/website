@@ -2,7 +2,7 @@ import { observe } from './events.js';
 import { configureFlash } from './flash-read.js';
 import { ESPLoader } from './vendor/esptool-js-0.7.1.js';
 import { QueuedTransport } from './serial-transport.js';
-import { requireThat, validateIdentity } from './core.js?v=20261202.5';
+import { requireThat, validateIdentity } from './core.js?v=20261202.6';
 
 export class DeviceConnection {
   constructor(onEvent=()=>{}) { this.onEvent=onEvent; }

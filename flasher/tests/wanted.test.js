@@ -161,7 +161,7 @@ test('stock migration writes verified payloads before boot metadata and preserve
   assert.equal((await prepare(loader,release,device,identity,files,noop,noop,options)).ranges.length,0);
 });
 
-test('migration requires an exact measured layout and approved retained bootloader',async()=>{
+test('layout replacement requires a recognized retained bootloader and unchanged device',async()=>{
   const loader=new Stub(voxelTable);
   assert.equal((await inspectInstallation(loader,release,device,fixture)).wantedMigration,true);
   const boot=loader.bootMd5;
@@ -172,19 +172,19 @@ test('migration requires an exact measured layout and approved retained bootload
   await assert.rejects(prepare(loader,release,device,identity,files,noop,noop,options),/Unrecognized retained Waveshare bootloader/);
   loader.bootMd5=boot;
   const plan=await prepare(loader,release,device,identity,files,noop,noop,options);
+  await assert.rejects(installTransaction(loader,plan,async()=>({...identity,mac:'12:34:56:78:9a:bd'})),/device changed/i);
   loader.bootMd5='0'.repeat(32);
   await assert.rejects(installTransaction(loader,plan,identify),/bootloader changed after preparation/);
-  const altered=structuredClone(voxelRows);
-  altered[3].label='other-layout';
-  loader.memory.set(partitionTable(altered),WANTED_TABLE);
-  assert.equal((await inspectInstallation(loader,release,device,fixture)).wantedCompatible,false);
-  await assert.rejects(prepare(loader,release,device,identity,files,noop,noop,options),/Factory partition map differs/);
+  await assert.rejects(prepare(loader,release,device,{...identity,capacity:0x800000},files),/capacity does not match/);
+  await assert.rejects(prepare(loader,release,device,{...identity,chip:'ESP32-C3'},files),/Only ESP32-S3/);
   assert.equal(loader.writes.length,0);
 });
 
-test('migration backup restores known old maps, rejects extra ranges, and rolls back failed stages',async()=>{
+test('migration backup restores exact custom map bytes and rolls back before activation',async()=>{
   const smallAsset=0x1000000;
-  const loader=new Stub(stockTable);
+  const customTable=partitionTable(voxelRows.map(row=>row.label==='storage'?{...row,label:'other-layout'}:row));
+  const loader=new Stub(customTable);
+  assert.equal((await inspectInstallation(loader,release,device,fixture)).wantedMigration,true);
   loader.seedParts([WANTED_TABLE,WANTED_OTA,smallAsset]);
   const original=await sha256(loader.memory);
   const plan=await prepare(loader,release,device,identity,files);
@@ -193,10 +193,8 @@ test('migration backup restores known old maps, rejects extra ranges, and rolls 
   const restoredPlan=await decodeBackup(backup,fixture);
   const forged=await encodeBackup({...plan,ranges:[...plan.ranges,{address:0x9000,before:new Uint8Array(4096)}]});
   await assert.rejects(decodeBackup(forged,fixture),/unsupported address/i);
-  const badTable=partitionTable(stock.partitions.map((r,i)=>i===0?{...r,label:'not-factory'}:r));
-  const wrongBase=await encodeBackup({...plan,tableSha256:await sha256(badTable),
-    ranges:plan.ranges.map(r=>r.address===WANTED_TABLE?{...r,before:badTable}:r)});
-  await assert.rejects(decodeBackup(wrongBase,fixture),/Unsupported original table/);
+  const wrongBase=await encodeBackup({...plan,tableSha256:await sha256(voxelTable)});
+  await assert.rejects(decodeBackup(wrongBase,fixture),/verified original partition table/);
   loader.failAt=smallAsset;
   const failed=await installTransaction(loader,plan,identify);
   assert.equal(failed.restored,true);
@@ -210,6 +208,59 @@ test('migration backup restores known old maps, rejects extra ranges, and rolls 
   // An interrupted metadata write can leave a corrupt but physically readable table.
   loader.memory[WANTED_TABLE]=0;
   await restoreTransaction(loader,restoredPlan,device,identify);
+  assert.equal(await sha256(loader.memory),original);
+});
+
+test('known bootloader repairs an erased table with verified stock payloads and bounded writes',async()=>{
+  const file=stock.files[0];
+  const app=new Uint8Array(await readFile(new URL('../'+file.url,import.meta.url)));
+  const signed=new Map([[file.id,app]]);
+  const erased=new Uint8Array(4096).fill(255);
+  const loader=new Stub(erased);
+  const inspection=await inspectInstallation(loader,stock,device,fixture);
+  assert.equal(inspection.wantedMigration,true);
+  assert.equal(inspection.wantedCompatible,true);
+  const changed=app.slice();changed[256]^=1;
+  await assert.rejects(prepare(loader,stock,device,identity,new Map([[file.id,changed]])),/payload checksum differs/);
+  assert.deepEqual(loader.writes,[]);
+  const protectedSpans=[[0,WANTED_TABLE],[0x9000,WANTED_OTA],[WANTED_OTA+8192,WANTED_APP],
+    [WANTED_APP+roundUp(app.length),device.flashBytes]];
+  const protectedDigests=()=>Promise.all(protectedSpans.map(([a,b])=>sha256(loader.memory.subarray(a,b))));
+  const before=await protectedDigests();
+  const plan=await prepare(loader,stock,device,identity,signed,noop,noop,options);
+  assert.equal(plan.replacingMap,true);
+  assert.equal(plan.backupCaptured,false);
+  assert.deepEqual(plan.ranges.map(r=>r.address).sort((a,b)=>a-b),[WANTED_TABLE,WANTED_OTA,WANTED_APP]);
+  assert.equal((await installTransaction(loader,plan,identify)).installed,true);
+  assert.deepEqual(loader.writes,[[WANTED_APP],[WANTED_TABLE],[WANTED_OTA]]);
+  assert.equal(await sha256(loader.memory.subarray(WANTED_TABLE,WANTED_TABLE+4096)),STOCK_WAVESHARE_TABLE_SHA256);
+  assert.deepEqual(await protectedDigests(),before);
+});
+
+test('custom-to-stock repair with an optional backup rolls back failure and can later restore',async()=>{
+  const loader=new Stub(partitionTable(voxelRows.map(row=>row.label==='storage'?{...row,label:'custom-data'}:row)));
+  const file=stock.files[0];
+  const app=new Uint8Array(await readFile(new URL('../'+file.url,import.meta.url)));
+  const input=new Map([[file.id,app]]);
+  const original=await sha256(loader.memory);
+  const plan=await prepare(loader,stock,device,identity,input);
+  const decoded=await decodeBackup(await encodeBackup(plan),fixture);
+  loader.failAt=WANTED_TABLE;
+  const failed=await installTransaction(loader,plan,identify);
+  assert.equal(failed.restored,true);
+  assert.deepEqual(loader.writes,[[WANTED_APP],[WANTED_TABLE],[WANTED_APP],[WANTED_TABLE]]);
+  assert.equal(await sha256(loader.memory),original);
+  assert.equal((await installTransaction(loader,plan,identify)).installed,true);
+  const installedWrites=loader.writes.length;
+  const boot=loader.bootMd5;
+  loader.bootMd5='0'.repeat(32);
+  await assert.rejects(restoreTransaction(loader,decoded,device,identify),/Unrecognized retained Waveshare bootloader/);
+  loader.bootMd5=boot;
+  loader.memory.set(wantedTable,WANTED_TABLE);
+  await assert.rejects(restoreTransaction(loader,decoded,device,identify),/partition layout changed/);
+  assert.equal(loader.writes.length,installedWrites);
+  loader.memory.set(stockTable,WANTED_TABLE);
+  await restoreTransaction(loader,decoded,device,identify);
   assert.equal(await sha256(loader.memory),original);
 });
 

@@ -249,11 +249,11 @@ test('preparation preserves sector tails and backs up only changed ranges',async
   for(const p of validateParts(release,device,files))loader.memory.set(p.data,p.address);
   assert.equal((await prepare(loader,release,device,identity,files)).ranges.length,0);
 });
-test('Waveshare refuses a different table before mutation',async()=>{
+test('Waveshare refuses to replace a different table with an unrecognized bootloader',async()=>{
   const r=catalog.releases[1],d=catalog.devices[1],f=r.files[0];const map=new Map([[f.id,new Uint8Array(await readFile(new URL('../'+f.url,import.meta.url)))]]);const loader=new FakeLoader();
-  await assert.rejects(prepare(loader,r,d,{...identity,capacity:d.flashBytes},map),/Factory partition/);assert.equal(loader.writes.length,0);
+  await assert.rejects(prepare(loader,r,d,{...identity,capacity:d.flashBytes},map),/Unrecognized retained Waveshare bootloader/);assert.equal(loader.writes.length,0);
 });
-test('Scenic Flight requires the exact app slot and recovery backup', async () => {
+test('Scenic Flight requires the measured table and installs without a backup when requested', async () => {
   const d = catalog.devices.find(device => device.id === 'waveshare175c');
   const id = {...identity, capacity:d.flashBytes};
   const rows = [
@@ -277,17 +277,16 @@ test('Scenic Flight requires the exact app slot and recovery backup', async () =
   assert.deepEqual(loader.writes, []);
   loader.memory.set(table(rows), 0x8000);
   const plan = await prepare(loader, scenic, d, id, map, () => {}, () => {}, {backup:false});
-  assert.equal(plan.backupCaptured, true);
+  assert.equal(plan.backupCaptured, false);
   assert.equal(plan.replacingMap, false);
   assert.deepEqual(plan.ranges.map(range => range.address), [0x10000]);
-  const recovery = await decodeBackup(await encodeBackup(plan), fixture);
-  assert.deepEqual(recovery.ranges.map(range => range.address), [0x10000]);
+  await assert.rejects(encodeBackup(plan),/Create a recovery backup/);
   assert.equal((await installTransaction(loader, plan, async () => id)).installed, true);
   assert.deepEqual(loader.writes, [[0x10000]]);
   assert.deepEqual(loader.memory.subarray(0x8000, 0x9000), table(rows));
 });
 
-test('signed Seeder opt-in recognizes the measured Voxel Flight table and backs up only the app',async()=>{
+test('signed Seeder opt-in preserves the measured Voxel Flight table and can back up only the app',async()=>{
   const {voxelFlightLayout:_,...ordinary}=catalog.releases.find(r=>r.project==='seeder'&&r.device==='waveshare175c');
   const alternate={...ordinary,voxelFlightLayout:true};
   const d=catalog.devices.find(d=>d.id===alternate.device);
@@ -311,9 +310,9 @@ test('signed Seeder opt-in recognizes the measured Voxel Flight table and backs 
   const [f]=alternate.files;
   const data=new Uint8Array(await readFile(new URL('../'+f.url,import.meta.url)));
   const map=new Map([[f.id,data]]);
-  await assert.rejects(prepare(loader,ordinary,d,id,map),/Factory partition map differs/);
+  await assert.rejects(prepare(loader,ordinary,d,id,map),/Unrecognized retained Waveshare bootloader/);
   loader.memory.set(table(rows,false),0x8000);
-  await assert.rejects(prepare(loader,alternate,d,id,map),/Factory partition map differs/);
+  await assert.rejects(prepare(loader,alternate,d,id,map),/Unrecognized retained Waveshare bootloader/);
   loader.memory.set(table(rows),0x8000);
   assert.equal((await inspectInstallation(loader,alternate,d,fixture)).reason,'voxel-flight');
   assert.deepEqual(loader.writes,[]);
@@ -321,7 +320,10 @@ test('signed Seeder opt-in recognizes the measured Voxel Flight table and backs 
   loader.memory.fill(0x50,0x10000,0x510000);
   loader.memory[0x510000]=0x51;
   const before=loader.memory.slice();
-  const plan=await prepare(loader,alternate,d,id,map,()=>{},()=>{},{backup:false});
+  const fast=await prepare(loader,alternate,d,id,map,()=>{},()=>{},{backup:false});
+  assert.equal(fast.backupCaptured,false);
+  assert.deepEqual(fast.ranges.map(r=>[r.address,r.before]),[[0x10000,null]]);
+  const plan=await prepare(loader,alternate,d,id,map);
   assert.equal(plan.backupCaptured,true);
   assert.equal(plan.replacingMap,false);
   assert.deepEqual(plan.ranges.map(r=>[r.address,r.after.length]),[[0x10000,roundUp(data.length)]]);
@@ -329,7 +331,7 @@ test('signed Seeder opt-in recognizes the measured Voxel Flight table and backs 
   await assert.rejects(decodeBackup(backup,unqualified),/unsupported address/);
   const decoded=await decodeBackup(backup,fixture);
   const counterfeit={...plan};
-  await assert.rejects(installTransaction(loader,counterfeit,async()=>id),/verified Voxel Flight application backup/);
+  await assert.rejects(installTransaction(loader,counterfeit,async()=>id),/verified Voxel Flight application plan/);
   loader.failOnce=true;
   assert.equal((await installTransaction(loader,plan,async()=>id)).restored,true);
   assert.deepEqual(loader.memory,before);

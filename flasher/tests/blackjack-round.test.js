@@ -53,7 +53,7 @@ test('round optional recovery includes its application only and rejects forged p
   const forged=await encodeBackup(fake);await assert.rejects(decodeBackup(forged,catalog),/unsupported address/);
  }
 });
-test('round refuses different factory map before any write or private data read',async()=>{
+test('round refuses an unknown retained bootloader before any write or private data read',async()=>{
  const different=structuredClone(rows);different[5].size-=4096;const loader=new Loader(different);
- await assert.rejects(prepare(loader,release,device,identity,files),/Factory partition map differs/);assert.deepEqual(loader.writes,[]);assert.deepEqual(loader.reads,[[0x8000,4096]]);
+ await assert.rejects(prepare(loader,release,device,identity,files),/Unrecognized retained Waveshare bootloader/);assert.deepEqual(loader.writes,[]);assert.deepEqual(loader.reads,[[0x8000,4096]]);
 });

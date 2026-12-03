@@ -22,8 +22,8 @@ const {chromium}=require(process.env.FLASHER_PLAYWRIGHT_MODULE||'playwright');
  class Loader{
  constructor(device,release){this.memory=new Uint8Array(device.flashBytes).fill(77);const voxel={parts:[{kind:'application',address:0x10000}],project:'voxel-flight',partitions:[[1,2,0x9000,0x6000,'nvs'],[1,1,0xf000,0x1000,'phy_init'],[0,0,0x10000,0x500000,'factory'],[1,129,0x510000,0x1af0000,'storage']].map(([type,subtype,offset,size,label])=>({type,subtype,offset,size,label,flags:0}))};const prior=window.__voxelFlightLayout?voxel:window.__foreignLayout?catalog.releases.find(r=>r.project==='seeder'&&r.device===device.id):release;this.memory.set(table(prior.partitions),0x8000);const a=prior.parts.find(p=>p.kind==='application').address;this.memory[a]=0xe9;this.memory.set(unhex('3254cdab'),a+32);this.memory.fill(0,a+80,a+112);const names={seeder:'arduino-lib-builder',phoenix:'arduino-lib-builder',blackjack:'stardust-sticks3',stopwatch:'stopwatch-firmware'};this.memory.set(new TextEncoder().encode(window.__unknownApp?'custom-app':names[window.__currentProject||prior.project]),a+80);if(window.__damagedTable)this.memory.fill(0,0x8000,0x9000);this.IS_STUB=true;this.ESP_READ_FLASH=0xd2;this.packets=[];this.transport={read:async()=>this.packets.shift(),write:async()=>{}};}
  async checkCommand(_,op,r){const v=new DataView(r.buffer,r.byteOffset),at=v.getUint32(0,true),n=v.getUint32(4,true),size=v.getUint32(8,true),b=this.memory.slice(at,at+n);window.__readBytes=(window.__readBytes||0)+n;this.packets=[];for(let i=0;i<n;i+=size)this.packets.push(b.slice(i,i+size));this.packets.push(unhex(md5Hex(b)));return 0;}
- async flashMd5sum(at,n){if(this.wrote&&window.__pauseAfterWrite){window.__awaitingVerification=true;await new Promise(r=>window.__continueVerification=()=>{window.__pauseAfterWrite=false;r();});}return md5Hex(this.memory.subarray(at,at+n));}
- async writeFlash(options){window.__writeCalls=(window.__writeCalls||0)+1;window.__writeAddresses=options.fileArray.map(f=>f.address);for(let i=0;i<options.fileArray.length;i++){const f=options.fileArray[i];options.reportProgress(i,0,f.data.length);await wait(70);options.reportProgress(i,Math.floor(f.data.length/2),f.data.length);
+ async flashMd5sum(at,n){if(at===0&&n===0x8000&&this.memory.length===0x2000000)return window.__unknownBoot?'0'.repeat(32):window.__voxelFlightLayout?'e4408f3b729475d4bd8ea51abc1fcd79':'e92f95cea5a574a1e99450ab48c8e1ec';if(this.wrote&&window.__pauseAfterWrite){window.__awaitingVerification=true;await new Promise(r=>window.__continueVerification=()=>{window.__pauseAfterWrite=false;r();});}return md5Hex(this.memory.subarray(at,at+n));}
+ async writeFlash(options){window.__writeCalls=(window.__writeCalls||0)+1;window.__writeAddresses=options.fileArray.map(f=>f.address);(window.__writeGroups??=[]).push(window.__writeAddresses);for(let i=0;i<options.fileArray.length;i++){const f=options.fileArray[i];options.reportProgress(i,0,f.data.length);await wait(70);options.reportProgress(i,Math.floor(f.data.length/2),f.data.length);
  if(window.__failInstall&&!this.failed){this.failed=true;this.memory.set(f.data.subarray(0,Math.floor(f.data.length/2)),f.address);throw Error('Synthetic interrupted write');}
  if(window.__pauseMidWrite){window.__writingPaused=true;await new Promise(r=>window.__continueWrite=()=>{window.__pauseMidWrite=false;r();});}
  await wait(70);this.memory.set(f.data,f.address);options.reportProgress(i,f.data.length,f.data.length);}this.wrote=true;}
@@ -358,7 +358,7 @@ const {chromium}=require(process.env.FLASHER_PLAYWRIGHT_MODULE||'playwright');
   assert.equal(await page.locator('#progress-value').textContent(),'100%');
   assert.deepEqual(await page.evaluate(()=>window.__disconnects),[false,true]);
 
-  // Compatible project replacements are one-click. A layout change pauses for a backup offer.
+  // A compatible replacement and a supported layout change both use one click.
   await choose(stopwatch);
   await page.evaluate(()=>{window.__currentProject='seeder';});
   await install.click();
@@ -366,14 +366,6 @@ const {chromium}=require(process.env.FLASHER_PLAYWRIGHT_MODULE||'playwright');
   await page.waitForFunction(()=>document.getElementById('activity-log').textContent.includes('replaces a different application'));
   await choose(blackjack);
   await page.evaluate(()=>{window.__foreignLayout=true;});
-  await install.click();
-  await settled('Review backup option');
-  assert.equal(await page.locator('#progress-value').textContent(),'Paused');
-  assert.equal(await page.locator('#progress').isHidden(),true);
-  assert.equal(await page.locator('#offer-backup').isEnabled(),true);
-  assert.equal(await page.locator('#backup-offer-title').textContent(),'Storage layout will change');
-  assert.equal(await page.evaluate(()=>window.__writeCalls),undefined);
-  assert.equal(await install.textContent(),'Install without backup');
   await install.click();
   await settled('Installed & verified');
   assert.deepEqual(await page.evaluate(()=>window.__disconnects),[true]);
@@ -384,38 +376,36 @@ const {chromium}=require(process.env.FLASHER_PLAYWRIGHT_MODULE||'playwright');
    await choose(phoenix);
    await page.evaluate(()=>{window.__installedDualBoot=true;});
    await install.click();
-   await settled('Review backup option');
-   assert.match(await page.locator('#backup-offer-message').textContent(),/reuses space reserved for Blackjack session recovery/);
-   assert.equal(await install.textContent(),'Install without backup');
-   assert.equal(await page.evaluate(()=>window.__writeCalls),undefined);
-   await install.click();
    await settled('Installed & verified');
    assert.equal(await page.evaluate(()=>window.__writeCalls),4);
    assert.deepEqual(await page.evaluate(()=>window.__disconnects),[true]);
    await page.waitForFunction(()=>document.getElementById('activity-log').textContent.includes('Flash MD5 OK · 0x670000'));
   }
 
-  // The verified alternate layout retains its saved-backup requirement.
+  // The signed alternate layout can install in its existing slot in one click.
   for(const r of [waveSeeder,scenic].filter(Boolean)){
    await choose(r);
    await page.evaluate(()=>{window.__voxelFlightLayout=true;});
    await install.click();
-   await settled('Review backup option');
-   assert.equal(await page.locator('#backup-offer-title').textContent(),'Voxel Flight layout detected');
-   assert.equal(await install.isDisabled(),true);
-   await page.locator('#offer-backup').click();
-   await settled('Backup ready');
-   assert.equal(await install.isDisabled(),true);
-   await page.locator('#offer-backup').click();
-   await settled('Backup saved');
-   await install.click();
    await settled('Installed & verified');
    assert.deepEqual(await page.evaluate(()=>window.__writeAddresses),[0x10000]);
    assert.deepEqual(await page.evaluate(()=>window.__disconnects),[true]);
+   assert.equal(await page.evaluate(()=>window.__savedBackupBytes),undefined);
+  }
+
+  for(const malformed of [false,true]){
+   await choose(stopwatch);
+   await page.evaluate(malformed=>{window.__voxelFlightLayout=true;window.__damagedTable=malformed;},malformed);
+   await install.click();
+   await settled('Installed & verified');
+   assert.deepEqual(await page.evaluate(()=>window.__writeGroups),[[0x200000],[0x8000],[0x10d000]]);
+   assert.deepEqual(await page.evaluate(()=>window.__disconnects),[true]);
+   assert.equal(await page.evaluate(()=>window.__savedBackupBytes),undefined);
+   assert.match(await page.locator('#activity-log').textContent(),/automatic factory layout repair/);
   }
 
   await choose(stopwatch);
-  await page.evaluate(()=>{window.__voxelFlightLayout=true;});
+  await page.evaluate(()=>{window.__voxelFlightLayout=true;window.__unknownBoot=true;});
   await install.click();
   await settled('Unsupported partition layout');
   assert.equal(await page.locator('#progress-value').textContent(),'Stopped');
@@ -443,6 +433,6 @@ const {chromium}=require(process.env.FLASHER_PLAYWRIGHT_MODULE||'playwright');
   await install.click();
   await settled('Installed & verified');
   assert.deepEqual(errors,[]);
-  console.log('PASS actual Chrome: one-click compatible installs, verified restart and disconnect, known port reuse, no-op update, recovery, layout backup gates, failed write and reset handling, progress and log export. Simulated USB only.');
+  console.log('PASS actual Chrome: one-click installs and partition repair, verified restart and disconnect, known port reuse, no-op update, optional backup/restore, unknown bootloader rejection, failed write and reset handling, progress and log export. Simulated USB only.');
  }finally{await browser.close();await new Promise(r=>server.close(r));}
 })().catch(e=>{console.error(e);process.exitCode=1;});

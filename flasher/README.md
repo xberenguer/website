@@ -57,11 +57,11 @@ node flasher/tests/activity-browser.cjs
 - Ed25519 verification of the signed release catalog before showing installation, using a pinned public key. See [release signatures and independent verification](SIGNING.md).
 - ESPLoader and Transport from vendored **esptool-js 0.7.1**; no whole-chip erase, no header rewriting, compressed stub writes only.
 - The ROM security check rejects secure-boot, secure-download and encrypted devices. Require ESP32-S3 image ID 9, expected flash capacity and a valid device identity.
-- Read exactly 4KB of partition table, parse every record, validate bounds/overlap/labels/checksum/footer. An erased terminator is accepted only with all-FF remaining bytes.
-- Waveshare: require the complete ordered factory map; write only the selected app at `0x200000`, within its 6MB slot. No bootloader, table, NVS, model, storage or OTA-data writes.
+- Read and verify the 4KB partition sector. Normal updates validate its records, bounds, overlap, labels and checksum. The supported Waveshare repair path can replace a custom, erased or interrupted table after independently verifying its retained board bootloader.
+- Waveshare: compatible factory layouts receive an app-only update at `0x200000`. Seeder, Stopwatch and Blackjack automatically restore the exact factory partition sector and startup selector when another layout is installed. Wanted installs its checked game layout and assets. Each replacement requires a recognized retained board bootloader and verifies the application/assets before committing partition and startup metadata. Factory board data and the bootloader are retained. Signed Voxel Flight app-only installations retain their exact alternate layout.
 - StickS3: validate the current table before preparation. Split the verified merged file into boot `[0,0x8000)`, table `[0x8000,0x9000)`, OTA `[0xe000,0x10000)` and app `[0x10000,end)` slices. Preserve the release's exact OTA bytes. Skip NVS `[0x9000,0xe000)`. Phoenix additionally installs its asset file at `0x670000`. A different map is explicitly described as project replacement.
 - Skip ranges already matching the selected image. The default path records device-side digests and reads only a final partial sector to preserve its unused tail. It does not capture a full recovery backup. Advanced backup captures and verifies every affected 4KB sector instead. Configure the stub's flash geometry in RAM, read each 64KB range as 128-byte framed packets with cumulative acknowledgments, consume and verify the trailing digest, then verify the full range against the device MD5.
-- Backup and restore are optional under Advanced. A captured backup can be saved as a SHA-256/MD5-checked `.bflash` file. File System Access confirms a completed save; download fallback requests a local download. The verified Voxel Flight layout is the exception and requires a saved backup.
+- Backup and restore are optional under Advanced for every supported installation. A captured backup can be saved as a SHA-256/MD5-checked `.bflash` file. File System Access confirms a completed save; download fallback requests a local download.
 - Recheck the same MAC/chip/capacity, old range digests and table hash immediately before writing. All serial commands are sequential. No cancellation during an in-flight flash operation.
 - Verify each written range. With a captured backup, a failed write attempts restoration of all changed sectors and verifies it. Without one, report the failure and ask the user to reconnect in flashing mode and retry; never claim rollback happened. A disconnected device can prevent recovery: retain the file and reconnect the same board. Recovery deliberately does not require a potentially interrupted live partition table to parse. Imported ranges are constrained to the catalog's exact sector ranges.
 - Reset only after verified installation/recovery or a session that did not modify flash. Flash verification is not proof of physical UI behavior, security or entropy quality.
@@ -70,7 +70,7 @@ node flasher/tests/activity-browser.cjs
 
 The default flow needs no backup read, file picker, save confirmation or extra preparation button. It retains board/security checks, signed SHA-256 downloads, partition constraints, same-device/range/table checks and final device MD5 verification. Partial-sector tails and compatible Blackjack journals remain preserved.
 
-A storage-layout change pauses for **Back up first**. Compatible layouts install in one step, including application replacements. Open **Advanced** before starting if you want a backup. The log records recognized different applications or unknown firmware. Generic Arduino metadata is associated with a project only when its layout identifies one configured application family.
+**Install firmware** connects, repairs a supported layout when necessary, writes, verifies and restarts without a second confirmation. Open **Advanced** before starting if you want a backup. The log records recognized different applications or unknown firmware. Generic Arduino metadata is associated with a project only when its layout identifies one configured application family.
 
 **Advanced → Create recovery backup → Save recovery file** connects the device and reads a backup before writing. Capturing the backup also enables best-effort automatic rollback in that tab even if no file is downloaded. **Restore recovery file** is available both in the installer and in the page's Advanced section. Restore can recover an interrupted partition table because it checks saved range authority and device identity without requiring that damaged table to parse.
 
@@ -136,19 +136,19 @@ The dedicated [Blackjack flash contract](BLACKJACK.md) adds the StickS3 and Wave
 
 The round target uses its existing 32 MiB factory map and application-only writes, with no installer authority over its private session tail.
 
-The Blackjack browser installation/migration path is **Preview** pending physical browser qualification. Native tests and device validation of the firmware do not qualify the browser transport. Automatic discovery uses the existing scheduled workflow; a failed release check retains the last signed offering.
+The Blackjack browser installation/migration path is **Preview** pending physical browser qualification. Native tests and device validation of the firmware do not qualify the browser transport. Published firmware releases trigger discovery automatically, with the schedule as a fallback; a failed release check retains the last signed offering.
 
 ## Wanted installation
 
 Wanted includes its application, eleven graphics banks, the source-generated partition
-sector and OTA0 selector. The installer supports the recognized factory Waveshare,
-Voxel Flight and Wanted layouts. It writes and verifies the assets and application
+sector and OTA0 selector. The installer can replace custom or damaged partition
+layouts when the retained Waveshare bootloader is verified. It writes and verifies the assets and application
 before committing boot metadata. Unchanged banks are skipped. The bootloader, NVS,
 calibration and Wanted/Blackjack private settings sectors remain outside these writes.
 
 Seeder, Stopwatch and Blackjack can also replace Wanted in the same application slot
 by restoring its factory layout while retaining the graphics banks and private journals. Scenic Flight requires its own
-verified layout. A layout change offers a recovery backup before writing. For a Wanted migration, that
+verified layout. Recovery capture remains optional under Advanced. For a Wanted migration, that
 backup also captures its future settings area for restore only. It is never written
 during installation. Wanted's
 browser transaction tests use a fake loader; no new physical-browser test is implied.
