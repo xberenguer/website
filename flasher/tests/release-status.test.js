@@ -75,6 +75,17 @@ test('fresh status identifies a matching release without changing signed selecti
   assert.match(describeReleaseStatus(j,release,now).message,/Release sync blocked/);
   assert.equal(release.version,catalog.releases[0].version);
 });
+test('a targeted refresh keeps other projects on the last full check time',()=>{
+  const j=status();
+  j.checkedAt=new Date(now-46*60000).toISOString();
+  j.projects[0].checkedAt=new Date(now).toISOString();
+  const another=catalog.releases.find(r=>r.project!==release.project);
+  j.projects.push({...j.projects[0],project:another.project,checkedAt:undefined,
+    devices:[{device:another.device,offeredVersion:another.version}]});
+  assert.equal(validateReleaseStatus(j),j);
+  assert.equal(describeReleaseStatus(j,release,now).state,'current');
+  assert.equal(describeReleaseStatus(j,another,now).state,'unavailable');
+});
 test('missing, stale, future, malformed or mismatched status never claims current',async()=>{
   assert.equal(describeReleaseStatus(null,release,now).state,'unavailable');
   for(const change of [

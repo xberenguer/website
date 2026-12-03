@@ -66,6 +66,7 @@ export function validateReleaseStatus(status) {
   unique(status.projects, 'project', 'Duplicate release-check projects.');
   for (const p of status.projects) {
     requireThat(typeof p.repository === 'string' && /^[a-zA-Z0-9_.-]+\/[a-zA-Z0-9_.-]+$/.test(p.repository) && ['current','blocked','unavailable'].includes(p.state) && text(p.message), 'Invalid release-check project.');
+    requireThat(p.checkedAt === undefined || Number.isFinite(Date.parse(p.checkedAt)), 'Invalid project check time.');
     requireThat(!p.releaseUrl || (safeLink(p.releaseUrl) && p.releaseUrl.startsWith(`https://github.com/${p.repository}/releases/`)), 'Invalid GitHub release link.');
     requireThat(!p.tag || text(p.tag), 'Invalid release tag.');
     unique(p.devices, 'device', 'Duplicate release-check devices.');
@@ -85,9 +86,9 @@ export async function fetchReleaseStatus(fetcher = fetch) {
 export function describeReleaseStatus(status, release, now = Date.now()) {
   const unknown = message => ({ state:'unavailable', message, releaseUrl:null });
   if (!status) return unknown('GitHub release check unavailable. Latest release not confirmed.');
-  const checked = Date.parse(status.checkedAt), age = now - checked;
-  if (!Number.isFinite(checked) || age < -300000 || age > 45*60000) return unknown(`GitHub release check is out of date${Number.isFinite(checked) ? ` (last checked ${new Date(checked).toLocaleString()})` : ''}. Latest release not confirmed.`);
   const project = status.projects.find(p => p.project === release.project);
+  const checked = Date.parse(project?.checkedAt ?? status.checkedAt), age = now - checked;
+  if (!Number.isFinite(checked) || age < -300000 || age > 45*60000) return unknown(`GitHub release check is out of date${Number.isFinite(checked) ? ` (last checked ${new Date(checked).toLocaleString()})` : ''}. Latest release not confirmed.`);
   const offered = project?.devices.find(d => d.device === release.device);
   if (!project || offered?.offeredVersion !== release.version) return unknown('Release-check metadata does not match this build. Latest release not confirmed.');
   const when = new Date(checked).toLocaleString();

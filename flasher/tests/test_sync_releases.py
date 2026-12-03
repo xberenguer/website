@@ -494,6 +494,29 @@ class DualStickAdapterTests(unittest.TestCase):
         self.assertIn(S.D.PROJECT,merged['projects'])
         self.assertEqual(S.apply_entries(merged,entries),merged)
 
+    def test_targeted_sync_only_imports_dual_boot(self):
+        target=S.D.PROJECT['id']
+        previous_status=json.loads((ROOT/'release-status.json').read_bytes())
+        blackjack_repo=S.REPOSITORIES['blackjack']
+        previous_blackjack=[r for r in self.catalog['releases'] if r['project']=='blackjack']
+        self.assertNotIn(self.provider.meta[blackjack_repo]['tag_name'][1:],
+                         {r['version'] for r in previous_blackjack})
+
+        catalog,blobs,status=S.sync(ROOT,self.config,self.provider,NODE,target)
+
+        dual_entry=next(r for r in catalog['releases'] if r['project']==target)
+        self.assertEqual(set(blobs),{f['url'] for f in dual_entry['files']})
+        self.assertEqual(len(blobs),7)
+        self.assertEqual({repo for repo,_ in self.provider.calls},{S.D.REPO})
+        self.assertEqual([r for r in catalog['releases'] if r['project']!=target],
+                         [r for r in self.catalog['releases'] if r['project']!=target])
+        self.assertEqual([r for r in status['projects'] if r['project']!=target],
+                         [r for r in previous_status['projects'] if r['project']!=target])
+        self.assertEqual(status['checkedAt'],previous_status['checkedAt'])
+        dual_status=next(r for r in status['projects'] if r['project']==target)
+        self.assertEqual(dual_status['state'],'current')
+        self.assertTrue(dual_status['checkedAt'])
+
     def test_rejects_modified_members_and_protected_write_addresses(self):
         for mutate, message in [
             (lambda m,p: p.update({'extra.txt':b'An unrelated note.'}), 'ZIP members'),

@@ -2,6 +2,11 @@ name: Sync firmware releases
 
 on:
   workflow_dispatch:
+    inputs:
+      project:
+        description: Project ID to sync (leave blank for all projects)
+        type: string
+        required: false
   repository_dispatch:
     types: [firmware-released]
   schedule:
@@ -40,9 +45,12 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           FLASHER_SIGNING_KEY: ${{ secrets.FLASHER_SIGNING_KEY }}
+          PROJECT: ${{ inputs.project }}
         run: |
           test -n "$FLASHER_SIGNING_KEY"
-          python flasher/scripts/sync-releases.py --stage "$RUNNER_TEMP/firmware-stage" --key-env FLASHER_SIGNING_KEY > "$RUNNER_TEMP/sync-result.json"
+          project_args=()
+          if [[ -n "$PROJECT" ]]; then project_args+=(--project "$PROJECT"); fi
+          python flasher/scripts/sync-releases.py --stage "$RUNNER_TEMP/firmware-stage" --key-env FLASHER_SIGNING_KEY "${project_args[@]}" > "$RUNNER_TEMP/sync-result.json"
       - name: Apply verified stage
         run: |
           test -d "$RUNNER_TEMP/firmware-stage/flasher"

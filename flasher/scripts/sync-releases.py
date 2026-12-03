@@ -483,16 +483,20 @@ const parts=validateParts(r,d,files);const t=parts.find(p=>p.kind==='partitions'
         need(r.returncode == 0,'Browser firmware/partition contract validation failed')
 
 
-def sync(root, config, provider, node):
+def sync(root, config, provider, node, target=None):
     root=Path(root).resolve(); original=(root/'catalog.json').read_bytes()
     signature(root,original,(root/'catalog.sig').read_bytes())
     current=strict_json(original); validate_files(root,current,{},node)
     need(type(config.get('format')) is int and config['format'] == 1,'Unsupported sync configuration')
-    updated=copy.deepcopy(current); blobs={}; statuses=[]
+    updated=copy.deepcopy(current); blobs={}
     need({c['project'] for c in config['projects']} == set(REPOSITORIES) and len(config['projects']) == len(REPOSITORIES), 'Configure each supported project exactly once')
+    need(target is None or target in REPOSITORIES, 'Unsupported project selection')
+    previous=strict_json((root/'release-status.json').read_bytes()) if target else None
+    statuses={r['project']:r for r in previous['projects']} if previous else {}
     for c in config['projects']:
         project=c['project']; repo=c['repository']
         need(REPOSITORIES.get(project) == repo,'Unexpected configured repository')
+        if target and project != target: continue
         status={'project':project,'repository':repo,'tag':None,'releaseUrl':None,'state':'unavailable','message':''}
         try:
             meta=selected_release(provider,c); tag=release_metadata(meta,repo,allow_prerelease=project=='wanted-dead-or-a-wild' and c.get('channel')=='development')
@@ -516,12 +520,14 @@ def sync(root, config, provider, node):
             error=sys.exc_info()[1]
             status['message']=str(error) if isinstance(error,Invalid) else 'Release validation could not be completed.'
         status['devices']=[{'device':r['device'],'offeredVersion':r['version']} for r in updated['releases'] if r['project'] == project]
-        statuses.append(status)
+        statuses[project]=status
     need((root/'catalog.json').read_bytes() == original,'Catalog changed during sync; rerun against the new parent')
-    return updated,blobs,{'checkedAt':datetime.datetime.now(datetime.timezone.utc).replace(microsecond=0).isoformat(), 'projects':statuses}
+    checked_at=datetime.datetime.now(datetime.timezone.utc).replace(microsecond=0).isoformat()
+    if target: statuses[target]['checkedAt']=checked_at
+    return updated,blobs,{'checkedAt':previous['checkedAt'] if previous else checked_at, 'projects':list(statuses.values())}
 
 
-def stage(root, destination, catalog, blobs, status, key_env):
+def stage(root, destination, catalog, blobs, status, key_env, target=None):
     root=Path(root).resolve(); destination=Path(destination).resolve()
     need(not destination.exists() and not destination.is_relative_to(root.parent),'Stage must be new and outside the website checkout')
     old=(root/'catalog.json').read_bytes(); raw=old if equal(strict_json(old),catalog) else encoded(catalog)
@@ -549,7 +555,7 @@ def stage(root, destination, catalog, blobs, status, key_env):
         for name,b in payload.items():
             out=p/'flasher'/name;out.parent.mkdir(parents=True,exist_ok=True);out.write_bytes(b)
         report={'format':1,'baseCatalogSHA256':sha(old),'catalogSHA256':sha(raw),
-                'changed':raw != old,'blocked':any(s['state'] != 'current' for s in status['projects']),
+                'changed':raw != old,'blocked':any(s['state'] != 'current' for s in status['projects'] if not target or s['project'] == target),
                 'files':[{'path':'flasher/'+n,'bytes':len(b),'sha256':sha(b)} for n,b in sorted(payload.items())]}
         (p/'PLAN.json').write_bytes(encoded(report))
         need((root/'catalog.json').read_bytes() == old,'Catalog changed before staging')
@@ -562,6 +568,7 @@ def main(argv=None):
     ap.add_argument('--flasher-root',type=Path,default=HERE.parent)
     ap.add_argument('--config',type=Path)
     ap.add_argument('--node',default=shutil.which('node'))
+    ap.add_argument('--project',choices=REPOSITORIES,help='Sync only this project and retain other offerings')
     group=ap.add_mutually_exclusive_group(required=True)
     group.add_argument('--check',action='store_true');group.add_argument('--stage',type=Path)
     ap.add_argument('--key-env',default='FLASHER_SIGNING_KEY')
@@ -569,11 +576,11 @@ def main(argv=None):
     try:
         need(bool(args.node),'Node 22+ is required')
         config=strict_json((args.config or args.flasher_root/'releases.config.json').read_bytes())
-        catalog,blobs,status=sync(args.flasher_root,config,GitHub(),args.node)
+        catalog,blobs,status=sync(args.flasher_root,config,GitHub(),args.node,args.project)
         result={'status':status,'changed':not equal(catalog,strict_json((args.flasher_root/'catalog.json').read_bytes()))}
-        if args.stage: result['stage']=stage(args.flasher_root,args.stage,catalog,blobs,status,args.key_env)
+        if args.stage: result['stage']=stage(args.flasher_root,args.stage,catalog,blobs,status,args.key_env,args.project)
         print(json.dumps(result,indent=2))
-        return 1 if any(p['state'] != 'current' for p in status['projects']) else 0
+        return 1 if any(p['state'] != 'current' for p in status['projects'] if not args.project or p['project'] == args.project) else 0
     except (Invalid,OSError,ValueError,KeyError,TypeError,AttributeError,IndexError,subprocess.TimeoutExpired):
         e=sys.exc_info()[1]
         print('Release sync stopped: '+(str(e) if isinstance(e,Invalid) else 'Configuration, storage or validation failure.'),file=sys.stderr)
