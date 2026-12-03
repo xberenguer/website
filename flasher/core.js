@@ -3,8 +3,9 @@ import { validateBlackjack, isBlackjack, isBlackjackStick, blackjackInitializati
 import { readFlashFramed } from './flash-read.js';
 import { md5 } from './vendor/noble/legacy.js';
 import { bytesToHex } from './vendor/noble/utils.js';
-import { DUAL_STICK_PROJECT, DUAL_STICK_TABLE, DUAL_STICK_OTA, DUAL_STICK_TABLE_SHA256, isDualStick, isDualStickMap,
-  isDualStickMetadata, protectDualStickStorage, validateDualStick } from './dual-stick.js?v=20261202.3';
+import { DUAL_STICK_PROJECT, DUAL_STICK_TABLE, DUAL_STICK_OTA, DUAL_STICK_TABLE_SHA256, PHOENIX_STICK_TABLE_SHA256,
+  hasDualStickLayout, isDualStick, isDualStickMap, isDualStickMetadata, isStandalonePhoenix,
+  protectDualStickStorage, validateDualStick } from './dual-stick.js?v=20261202.5';
 import { WANTED_PROJECT, WANTED_APP, WANTED_TABLE, WANTED_OTA, WANTED_STORE, WANTED_STORE_BYTES,
   WANTED_TABLE_SHA256, STOCK_WAVESHARE_TABLE_SHA256,
   WANTED_PARTITIONS, isWanted, isWantedMap, isStockWaveshareMap, validateWanted,
@@ -149,6 +150,12 @@ function guardExistingNvs(rows,parts,message) {
   requireThat(!rows.some(r => r.type === 1 && r.subtype === 2
     && parts.some(p => p.address < r.offset+r.size && r.offset < p.address+roundUp(p.length))),message);
 }
+function phoenixFromDualStick(release,device,rows,tableSha256) {
+  if(device.id!=='sticks3'||release.project!=='phoenix'||!hasDualStickLayout(rows))return false;
+  requireThat(tableSha256===DUAL_STICK_TABLE_SHA256&&isDualStickMap(rows)&&isStandalonePhoenix(release,device),
+    'Unrecognized partition table for this Phoenix Link switch.');
+  return true;
+}
 export async function fetchFiles(release, fetcher = fetch, notify = () => {}, listener = () => {}) {
   const files = new Map();
   const totalBytes=release.files.reduce((n,f)=>n+f.bytes,0);let completed=0;
@@ -209,6 +216,7 @@ export async function inspectInstallation(loader, release, device, catalog, list
   const table=await readVerified(loader,0x8000,sector,()=>{},listener);
   const rows=parsePartitions(table,device.flashBytes);
   const tableSha256=await sha256(table);
+  const switchesToPhoenix=phoenixFromDualStick(release,device,rows,tableSha256);
   const matchingMap=samePartitions(rows,release.partitions)&&(!dualStick||tableSha256===DUAL_STICK_TABLE_SHA256);
   const voxelFlightLayout=!!voxelFlightAppRange(release,device)&&tableSha256===voxelFlightTableSha256;
   const path=wantedPath(release,device,rows,tableSha256);
@@ -238,7 +246,7 @@ export async function inspectInstallation(loader, release, device, catalog, list
   }
   const compatible=(!isWanted(release)&&matchingMap)||wanted==='update';
   const reason=voxelFlightLayout?'voxel-flight':!compatible?'layout':currentProject&&currentProject!==release.project?'project':!currentProject?'unknown':null;
-  return {matchingMap,voxelFlightLayout,currentProject,reason,tableSha256,
+  return {matchingMap,voxelFlightLayout,currentProject,reason,tableSha256,switchesToPhoenix,
     wantedCompatible:!!wanted,wantedMigration:wanted==='migrate'||wanted==='switch',
     wantedLayout:wanted==='switch'||wanted==='update',wantedBootIncompatible:bootIncompatible};
 }
@@ -252,6 +260,7 @@ export async function prepare(loader, release, device, identity, files, progress
   const table = await readVerified(loader, 0x8000, sector,()=>{},listener);
   const rows = parsePartitions(table, device.flashBytes);
   const tableSha256 = await sha256(table);
+  const switchesToPhoenix=phoenixFromDualStick(release,device,rows,tableSha256);
   const matchingMap = samePartitions(rows, release.partitions) && (!dualStick || tableSha256 === DUAL_STICK_TABLE_SHA256);
   const alternateRange = voxelFlightAppRange(release,device);
   const voxelFlightLayout = !!alternateRange && tableSha256 === voxelFlightTableSha256;
@@ -284,8 +293,16 @@ export async function prepare(loader, release, device, identity, files, progress
     parts = matchingMap ? parts.filter(p => p.kind === 'application') : [...parts,...blackjackInitializations(release,rows)];
     guardExistingNvs(rows,parts,'Blackjack installation would overlap existing NVS. Use manual recovery.');
   }
-  if (device.id === 'sticks3' && (dualStick || isDualStickMap(rows)))
-    protectDualStickStorage(rows, parts.map(p => ({address: p.address, length: roundUp(p.length)})));
+  if(device.id==='sticks3'&&release.project==='phoenix')
+    guardExistingNvs(rows,parts,'Phoenix Link installation would overlap existing NVS.');
+  if (device.id === 'sticks3' && (dualStick || hasDualStickLayout(rows)))
+    protectDualStickStorage(rows, parts.map(p => ({address: p.address, length: roundUp(p.length)})),switchesToPhoenix);
+  if(switchesToPhoenix){
+    requireThat(await sha256(parts.find(p=>p.address===DUAL_STICK_TABLE).data)===PHOENIX_STICK_TABLE_SHA256,
+      'The Phoenix Link partition table differs from the approved layout.');
+    for(const file of release.files)
+      requireThat(await sha256(files.get(file.id))===file.sha256,`Phoenix Link payload checksum differs for ${file.id}.`);
+  }
   if (dualStick) {
     const digests = new Map(release.files.map(file => [file.id, file.sha256]));
     for (const part of parts)
@@ -336,7 +353,7 @@ export async function prepare(loader, release, device, identity, files, progress
   if(preserveStore)authority.push({address:WANTED_STORE,length:WANTED_STORE_BYTES});
   recoveryAuthorities.set(plan,authority);
   if(wanted)wantedAuthorities.set(plan,{mode:wanted,tableSha256,bootMd5});
-  if(dualStick)dualStickAuthorities.set(plan,{tableSha256, migration:!matchingMap});
+  if(dualStick||switchesToPhoenix)dualStickAuthorities.set(plan,{tableSha256,migration:!matchingMap,switchesToPhoenix});
   const extra=preserveStore?' plus prior storage for recovery':'';
   observe(listener,{type:'log',source:captureBackup?'BACKUP':'CHECK',level:'success',message:captureBackup?`${changed.length} changed ranges backed up and verified${extra} · ${backupBytes} bytes. No flash written.`:`${ranges.length} changed ranges checked. Recovery backup skipped; no flash written.`});
   return plan;
@@ -374,7 +391,7 @@ async function checkDualStickRecoveryTable(ranges, device, original) {
   const table = ranges.find(r => r.address === DUAL_STICK_TABLE)?.before;
   if (!original.migration && !table) return;
   requireThat(table && await sha256(table) === original.tableSha256, 'Dual-boot recovery requires the verified original partition table.');
-  protectDualStickStorage(parsePartitions(table, device.flashBytes), ranges.map(r => ({address:r.address,length:r.before.length})));
+  protectDualStickStorage(parsePartitions(table, device.flashBytes), ranges.map(r => ({address:r.address,length:r.before.length})),original.switchesToPhoenix);
 }
 
 const backupMagic = encoder.encode('BFLASH1\0');
@@ -421,8 +438,9 @@ export async function decodeBackup(bytes, catalog) {
     await checkWantedRecoveryTable(ranges,device,wanted);
     wantedAuthorities.set(plan,wanted);
   }
-  if(dualStick){
-    const original={tableSha256:manifest.tableSha256,migration:manifest.tableSha256!==DUAL_STICK_TABLE_SHA256};
+  const switchesToPhoenix=manifest.tableSha256===DUAL_STICK_TABLE_SHA256&&isStandalonePhoenix(release,device);
+  if(dualStick||switchesToPhoenix){
+    const original={tableSha256:manifest.tableSha256,migration:switchesToPhoenix||manifest.tableSha256!==DUAL_STICK_TABLE_SHA256,switchesToPhoenix};
     await checkDualStickRecoveryTable(ranges,device,original);
     dualStickAuthorities.set(plan,original);
   }
@@ -508,7 +526,7 @@ export async function installTransaction(loader, plan, identify, progress = () =
   // Detect an unexpected mutation between preparing and writing. No write on failure.
   for (const r of plan.ranges) requireThat((await loader.flashMd5sum(r.address,r.after.length)).toLowerCase() === r.md5, 'Flash changed after preparation. Prepare a new installation.');
   const currentTable = await readVerified(loader,0x8000,sector,()=>{},listener);
-  requireThat(await sha256(currentTable) === plan.tableSha256, 'Partition table changed after preparation.');
+  requireThat(await sha256(currentTable) === (dualStick?.tableSha256 ?? plan.tableSha256), 'Partition table changed after preparation.');
   if(wanted)requireThat(wanted.bootMd5===await wantedBootMd5(loader),'Waveshare bootloader changed after preparation.');
   observe(listener,{type:'log',source:'CHECK',level:'success',message:'Same device, prepared ranges and partition table verified. Starting bounded writes.'});
   const attempted=[];
@@ -563,11 +581,13 @@ export async function restoreTransaction(loader, plan, device, identify, progres
     const table=await readVerified(loader,DUAL_STICK_TABLE,sector,()=>{},listener);
     let rows;
     try{rows=parsePartitions(table,device.flashBytes);}catch{}
-    if(rows&&isDualStickMap(rows))protectDualStickStorage(rows,plan.ranges.map(r=>({address:r.address,length:r.before.length})));
+    const digest=await sha256(table);
+    if(rows&&hasDualStickLayout(rows))protectDualStickStorage(rows,plan.ranges.map(r=>({address:r.address,length:r.before.length})),
+      dualStick?.switchesToPhoenix&&digest===DUAL_STICK_TABLE_SHA256);
     if(dualStick){
       await checkDualStickRecoveryTable(plan.ranges,device,dualStick);
-      const digest=await sha256(table);
-      requireThat(digest===dualStick.tableSha256 || digest===DUAL_STICK_TABLE_SHA256 || (!rows&&dualStick.migration),
+      const target=dualStick.switchesToPhoenix?PHOENIX_STICK_TABLE_SHA256:DUAL_STICK_TABLE_SHA256;
+      requireThat(digest===dualStick.tableSha256 || digest===target || (!rows&&dualStick.migration),
         'The partition layout changed. No dual-boot recovery data was written.');
     }
   }

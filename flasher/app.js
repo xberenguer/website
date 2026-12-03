@@ -1,9 +1,9 @@
 import { ActivityPanel } from './activity.js?v=20261202.4';
 import { renderPhoenixNotes } from './phoenix-notes.js';
-import { loadSignedCatalog, RELEASE_KEY_FINGERPRINT } from './signing.js?v=20261202.3';
-import { fetchReleaseStatus, describeReleaseStatus, pinRelease } from './release-status.js?v=20261202.3';
-import { fetchFiles, inspectInstallation, prepare, encodeBackup, decodeBackup, installTransaction, restoreTransaction, requireThat } from './core.js?v=20261202.3';
-import { DeviceConnection } from './serial.js?v=20261202.3';
+import { loadSignedCatalog, RELEASE_KEY_FINGERPRINT } from './signing.js?v=20261202.5';
+import { fetchReleaseStatus, describeReleaseStatus, pinRelease } from './release-status.js?v=20261202.5';
+import { fetchFiles, inspectInstallation, prepare, encodeBackup, decodeBackup, installTransaction, restoreTransaction, requireThat } from './core.js?v=20261202.5';
+import { DeviceConnection } from './serial.js?v=20261202.5';
 import { hasProjectPreview, showProjectPreview } from './project-preview.js?v=20261202.4';
 import { manualProjects, projectRepository } from './project-directory.js?v=20261129.11';
 
@@ -60,7 +60,9 @@ function backupOffer(){
     return;
   }
   $('backup-offer-title').textContent=plan?.backupCaptured?'Recovery backup ready':'Storage layout will change';
-  $('backup-offer-message').textContent='Save a backup if you want to restore the previous firmware and layout.';
+  $('backup-offer-message').textContent=inspection.switchesToPhoenix?
+    'Phoenix Link reuses space reserved for Blackjack session recovery. Save a backup to restore the dual boot later.':
+    'Save a backup if you want to restore the previous firmware and layout.';
   $('offer-backup').textContent=plan?.backupCaptured?'Save backup':'Back up first';
   $('backup-offer-hint').textContent='You can install without saving a backup.';
 }
@@ -284,10 +286,11 @@ async function stopOperation(error,title,retry) {
   const unsupported=!mutating&&unsupportedPartitionLayout(error);
   const cleanupPending=error.name==='USBClosing';
   const cause=errorMessage(error);
+  const noWrite=cause.includes('No flash was written.')?cause:cause+' No flash was written.';
   const heading=cancelled?'USB selection cancelled':unsupported?'Unsupported partition layout':cleanupPending?'USB is still closing':title;
   const message=cancelled?'Click again to select your device.':
-    unsupported?cause+(cause.includes('No flash was written.')?'':' No flash was written.')+' Choose compatible firmware or see the project manual for recovery.':
-    cleanupPending?cause:connected?(mutating?'Reconnect in flashing mode to retry. See the console for details.':cause+' No flash was written.'):
+    unsupported?noWrite+' Choose compatible firmware or see the project manual for recovery.':
+    cleanupPending?cause:connected?(mutating?'Reconnect in flashing mode to retry. See the console for details.':noWrite):
     $('recovery-guide').textContent;
   if(!cancelled)activity.log.add(cause,'error');
   status(heading,message,'error');

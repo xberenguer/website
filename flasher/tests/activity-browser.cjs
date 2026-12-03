@@ -34,7 +34,8 @@ const {chromium}=require(process.env.FLASHER_PLAYWRIGHT_MODULE||'playwright');
      this.device=device;
      const project=new URL(location.href).searchParams.get('project');
      const release=catalog.releases.find(r=>r.project===project&&r.device===device.id);
-     this.loader=new Loader(device,release);
+     const installed=window.__installedDualBoot?catalog.releases.find(r=>r.project==='blackjack-phoenix-link'&&r.device===device.id):release;
+     this.loader=new Loader(device,installed);
      if(window.__alreadyCurrent){
        for(const f of release.files){
          const bytes=new Uint8Array(await (await fetch(f.url)).arrayBuffer());
@@ -377,6 +378,22 @@ const {chromium}=require(process.env.FLASHER_PLAYWRIGHT_MODULE||'playwright');
   await settled('Installed & verified');
   assert.deepEqual(await page.evaluate(()=>window.__disconnects),[true]);
   assert.equal(await page.evaluate(()=>window.__savedBackupBytes),undefined);
+
+  if(catalog.releases.some(r=>r.project==='blackjack-phoenix-link')){
+   const phoenix=catalog.releases.find(r=>r.project==='phoenix');
+   await choose(phoenix);
+   await page.evaluate(()=>{window.__installedDualBoot=true;});
+   await install.click();
+   await settled('Review backup option');
+   assert.match(await page.locator('#backup-offer-message').textContent(),/reuses space reserved for Blackjack session recovery/);
+   assert.equal(await install.textContent(),'Install without backup');
+   assert.equal(await page.evaluate(()=>window.__writeCalls),undefined);
+   await install.click();
+   await settled('Installed & verified');
+   assert.equal(await page.evaluate(()=>window.__writeCalls),4);
+   assert.deepEqual(await page.evaluate(()=>window.__disconnects),[true]);
+   await page.waitForFunction(()=>document.getElementById('activity-log').textContent.includes('Flash MD5 OK · 0x670000'));
+  }
 
   // The verified alternate layout retains its saved-backup requirement.
   for(const r of [waveSeeder,scenic].filter(Boolean)){

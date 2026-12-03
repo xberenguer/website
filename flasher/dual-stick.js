@@ -5,6 +5,9 @@ export const DUAL_STICK_CONTRACT = 'blackjack-phoenix-link-sticks3-v1';
 export const DUAL_STICK_TABLE = 0x8000;
 export const DUAL_STICK_OTA = 0xe000;
 export const DUAL_STICK_TABLE_SHA256 = '404c63a127af7421b083b46c549ad998042c67660db0afc524576a175424292c';
+export const PHOENIX_STICK_TABLE_SHA256 = '0dee342eb760f752d16fe22e711cddcfcac6c016309bbb00b8857f2459e0b348';
+const phoenixAssetsAddress = 0x670000;
+const phoenixAssetsSize = 0x180000;
 export const DUAL_STICK_PARTITIONS = Object.freeze([
   [1, 2, 0x9000, 0x5000, 'nvs'],
   [1, 0, 0xe000, 0x2000, 'otadata'],
@@ -30,7 +33,34 @@ const fail = (ok, message) => { if (!ok) throw new Error(message); };
 export const isDualStick = release => release.project === DUAL_STICK_PROJECT;
 export const isDualStickMap = rows => rows.length === DUAL_STICK_PARTITIONS.length
   && rows.every((row, i) => sameRow(row, DUAL_STICK_PARTITIONS[i]));
+export const hasDualStickLayout = rows => rows.some(row => ['dual_menu','featuremusic','featureatlas'].includes(row.label));
 export const isDualStickMetadata = address => address === 0 || address === DUAL_STICK_TABLE || address === DUAL_STICK_OTA;
+
+const phoenixPartitions = [
+  DUAL_STICK_PARTITIONS[0], DUAL_STICK_PARTITIONS[1],
+  {type:0, subtype:16, offset:0x10000, size:0x660000, label:'app0', flags:0},
+  {type:1, subtype:130, offset:phoenixAssetsAddress, size:phoenixAssetsSize, label:'spiffs', flags:0},
+  {type:1, subtype:3, offset:0x7f0000, size:0x10000, label:'coredump', flags:0}
+];
+export function isStandalonePhoenix(release, device) {
+  if (release.project !== 'phoenix' || release.device !== 'sticks3' || device.id !== 'sticks3' || device.flashBytes !== 0x800000) return false;
+  const version = release.version?.replace(/ candidate$/, '');
+  if (!/^\d+\.\d+\.\d+$/.test(version)) return false;
+  const app = release.files.find(file => file.id === `phoenix-confucius-sticks3-${version}.bin`);
+  const assets = release.files.find(file => file.id === `phoenix-confucius-assets-${version}.bin`);
+  if (release.files.length !== 2 || !app || !assets || assets.bytes !== phoenixAssetsSize
+    || !Number.isSafeInteger(app.bytes) || app.bytes <= 0x10100 || app.bytes > phoenixAssetsAddress) return false;
+  const expected = [
+    [app.id,0,0x8000,0,'bootloader'],
+    [app.id,DUAL_STICK_TABLE,0x1000,DUAL_STICK_TABLE,'partitions'],
+    [app.id,DUAL_STICK_OTA,0x2000,DUAL_STICK_OTA,'ota'],
+    [app.id,0x10000,app.bytes-0x10000,0x10000,'application'],
+    [assets.id,0,phoenixAssetsSize,phoenixAssetsAddress,'assets']
+  ];
+  return release.partitions.length === phoenixPartitions.length && release.partitions.every((row, i) => sameRow(row, phoenixPartitions[i]))
+    && release.parts.length === expected.length && expected.every(([file,sourceOffset,length,address,kind]) =>
+      release.parts.some(part => part.file === file && part.sourceOffset === sourceOffset && part.length === length && part.address === address && part.kind === kind));
+}
 
 export function validateDualStick(release, device) {
   if (!isDualStick(release)) {
@@ -57,10 +87,12 @@ export function validateDualStick(release, device) {
   return true;
 }
 
-export function protectDualStickStorage(rows, ranges) {
+export function protectDualStickStorage(rows, ranges, retirePhoenixJournal = false) {
   const protectedRegion = row => row.type === 1
     && (row.subtype === 2 || row.label === 'rustresume' || row.label === 'rustsave');
   fail(!rows.some(row => protectedRegion(row) && ranges.some(({address, length}) =>
-    address < row.offset + row.size && row.offset < address + length)),
+    address < row.offset + row.size && row.offset < address + length
+    && !(retirePhoenixJournal && sameRow(row,DUAL_STICK_PARTITIONS[6])
+      && address === phoenixAssetsAddress && length === phoenixAssetsSize))),
   'The operation would overwrite existing NVS or a Blackjack save region. No flash was written.');
 }

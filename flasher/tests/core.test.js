@@ -14,7 +14,12 @@ function table(rows,checksum=true){
   rows.forEach((r,i)=>{const at=i*32;v.setUint16(at,0x50aa,true);data[at+2]=r.type;data[at+3]=r.subtype;v.setUint32(at+4,r.offset,true);v.setUint32(at+8,r.size,true);data.fill(0,at+12,at+28);data.set(encoder.encode(r.label),at+12);v.setUint32(at+28,r.flags,true);});
   if(checksum){const at=rows.length*32;v.setUint16(at,0xebeb,true);data.set(fromHex(md5Hex(data.subarray(0,at))),at+16);}return data;
 }
-const files=new Map();for(const f of release.files)files.set(f.id,new Uint8Array(await readFile(new URL('../'+f.url,import.meta.url))));
+async function releaseFiles(release){
+  const files=new Map();
+  for(const f of release.files)files.set(f.id,new Uint8Array(await readFile(new URL('../'+f.url,import.meta.url))));
+  return files;
+}
+const files=await releaseFiles(release);
 class FakeLoader {
   constructor(d=device,r=release){this.memory=new Uint8Array(d.flashBytes).fill(255);this.memory.set(table(r.partitions),0x8000);this.IS_STUB=true;this.FLASH_READ_TIMEOUT=1000;this.writes=[];this.failOnce=false;this.ESP_READ_FLASH=0xd2;this.packets=[];this.transport={read:async()=>this.packets.shift(),write:async()=>{}};}
   async checkCommand(name,op,request){
@@ -113,6 +118,69 @@ test('switching from dual boot cannot overwrite its existing Blackjack journal',
   assert.ok(permittedRange(device,0x770000,4096));
   await assert.rejects(prepare(loader,replacement,device,identity,new Map([[id,asset]])),/Blackjack save region/);
   assert.deepEqual(loader.writes,[]);
+});
+test('standalone Phoenix replaces dual boot and restores the previous layout and journal from backup',async()=>{
+  const dual=catalog.releases.find(r=>r.project===DUAL_STICK_PROJECT);
+  const phoenix=catalog.releases.find(r=>r.project==='phoenix');
+  const phoenixFiles=await releaseFiles(phoenix);
+  const dualFiles=await releaseFiles(dual);
+  const loader=new FakeLoader(device,dual);
+  for(const {file,sourceOffset,length,address} of dual.parts)
+    loader.memory.set(dualFiles.get(file).subarray(sourceOffset,sourceOffset+length),address);
+  loader.memory[0xe000]=42;
+  loader.memory.fill(39,0x9000,0xe000);
+  loader.memory.fill(47,0x770000,0x7f2000);
+  const original=loader.memory.slice();
+  const inspection=await inspectInstallation(loader,phoenix,device,catalog);
+  assert.equal(inspection.reason,'layout');assert.equal(inspection.switchesToPhoenix,true);
+
+  const plan=await prepare(loader,phoenix,device,identity,phoenixFiles);
+  const saved=await decodeBackup(await encodeBackup(plan),catalog);
+  assert.equal((await installTransaction(loader,plan,async()=>identity)).installed,true);
+  assert.deepEqual(loader.writes.slice(-2),[[0x8000],[0xe000]]);
+  assert.ok(loader.writes[0].includes(0x10000)&&loader.writes[0].includes(0x670000));
+  assert.ok(samePartitions(parsePartitions(loader.memory.slice(0x8000,0x9000),device.flashBytes),phoenix.partitions));
+  assert.deepEqual(loader.memory.slice(0x9000,0xe000),original.slice(0x9000,0xe000));
+  assert.notDeepEqual(loader.memory.slice(0x770000,0x7f0000),original.slice(0x770000,0x7f0000));
+  assert.deepEqual(loader.memory.slice(0x7f0000,0x7f2000),original.slice(0x7f0000,0x7f2000));
+  await restoreTransaction(loader,saved,device,async()=>identity);
+  assert.deepEqual(loader.memory,original);
+
+  const noBackup=await prepare(loader,phoenix,device,identity,phoenixFiles,()=>{},()=>{},{backup:false});
+  assert.equal(noBackup.backupCaptured,false);
+  assert.equal((await installTransaction(loader,noBackup,async()=>identity)).installed,true);
+  assert.deepEqual(loader.memory.slice(0x7f0000,0x7f2000),original.slice(0x7f0000,0x7f2000));
+});
+test('Phoenix exception rejects alternate dual tables, changed ranges and mismatched firmware',async()=>{
+  const phoenix=catalog.releases.find(r=>r.project==='phoenix');
+  const data=await releaseFiles(phoenix);
+  const loader=new FakeLoader(device,{partitions:DUAL_STICK_PARTITIONS});
+  loader.memory.set(table(DUAL_STICK_PARTITIONS,false),0x8000);
+  await assert.rejects(inspectInstallation(loader,phoenix,device,catalog),/Unrecognized partition table/);
+  await assert.rejects(prepare(loader,phoenix,device,identity,data),/Unrecognized partition table/);
+  loader.memory.set(table(DUAL_STICK_PARTITIONS),0x8000);
+  const wrong=structuredClone(phoenix);
+  const asset=wrong.parts.find(p=>p.kind==='assets');
+  asset.address-=4096;
+  await assert.rejects(prepare(loader,wrong,device,identity,data),/Unrecognized partition table/);
+  const changed=new Map(data), bank=changed.get(asset.file).slice();bank[0]^=1;changed.set(asset.file,bank);
+  await assert.rejects(prepare(loader,phoenix,device,identity,changed),/payload checksum differs/);
+  assert.deepEqual(loader.writes,[]);
+});
+test('a failed Phoenix metadata write restores dual boot, including the overwritten journal',async()=>{
+  const phoenix=catalog.releases.find(r=>r.project==='phoenix');
+  const data=await releaseFiles(phoenix);
+  const loader=new FakeLoader(device,{partitions:DUAL_STICK_PARTITIONS});
+  loader.memory.fill(79,0x770000,0x7f2000);
+  const original=loader.memory.slice();
+  const write=loader.writeFlash.bind(loader);let fail=true;
+  loader.writeFlash=async options=>{
+    if(fail&&options.fileArray.some(f=>f.address===0x8000)){loader.failOnce=true;fail=false;}
+    await write(options);
+  };
+  const plan=await prepare(loader,phoenix,device,identity,data);
+  assert.equal((await installTransaction(loader,plan,async()=>identity)).restored,true);
+  assert.deepEqual(loader.memory,original);
 });
 test('dual boot rolls back attempted groups after a late metadata write fails',async()=>{
   const {r,data}=await dualStickFixture();
