@@ -66,4 +66,5 @@ jobs:
         if: steps.release.outputs.ready == 'true'
         env:
           GH_TOKEN: ${{ steps.app-token.outputs.token }}
-        run: gh workflow run release-sync.yml --repo xberenguer/website --ref main
+          PROJECT: ${{ steps.release.outputs.project }}
+        run: gh workflow run release-sync.yml --repo xberenguer/website --ref main --field "project=$PROJECT"

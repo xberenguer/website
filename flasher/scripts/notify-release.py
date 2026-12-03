@@ -57,6 +57,9 @@ def main():
     except SYNC.Invalid as error:
         parser.exit(1, f'Flasher notification stopped. {error}\n')
     print('ready=true' if ready else 'ready=false')
+    if ready:
+        project = next(name for name, repo in SYNC.REPOSITORIES.items() if repo == args.repository)
+        print('project=' + project)
 
 
 if __name__ == '__main__':
