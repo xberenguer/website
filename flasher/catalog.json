@@ -500,56 +500,56 @@
       }
     },
     {
-      "id": "blackjack-sticks3-0.12.15",
+      "id": "blackjack-sticks3-0.12.16",
       "project": "blackjack",
       "device": "sticks3",
-      "version": "0.12.15",
+      "version": "0.12.16",
       "contract": "blackjack-sticks3-v1",
       "status": "Preview",
       "description": "Offline blackjack, Hi-Lo practice, drills and session analysis with two-button controls.",
       "qualification": "Stable firmware release: native CI, source identity, image checksums and exact flash layout verified. The browser StickS3 installation and migration path remains a preview pending physical qualification.",
-      "source": "https://github.com/xberenguer/blackjack-trainer/tree/0999877314cabdb3300cc1d6a09afab95d3510be",
-      "manual": "https://github.com/xberenguer/blackjack-trainer/blob/v0.12.15/docs/INSTALL.md",
+      "source": "https://github.com/xberenguer/blackjack-trainer/tree/cf508d3d4db47a82afba1efae8b351bfd31e0909",
+      "manual": "https://github.com/xberenguer/blackjack-trainer/blob/v0.12.16/docs/INSTALL.md",
       "files": [
         {
-          "id": "blackjack-sticks3-0.12.15-app.bin",
-          "url": "firmware/blackjack-sticks3-0.12.15-app.bin",
-          "bytes": 3361920,
-          "sha256": "9a4d60cf0b7462bcf7ae649c006196f80da19660b51ba116c6b42e79670a5522"
+          "id": "blackjack-sticks3-0.12.16-app.bin",
+          "url": "firmware/blackjack-sticks3-0.12.16-app.bin",
+          "bytes": 3363952,
+          "sha256": "c9d3f948b39289fd9f5fb843b79940c724da7c0a8f7419cf3a465c865779351e"
         },
         {
-          "id": "blackjack-sticks3-0.12.15-install.bin",
-          "url": "firmware/blackjack-sticks3-0.12.15-install.bin",
-          "bytes": 3427456,
-          "sha256": "feeb2e2b032bae7edaf1de4f0f84e575c0c19bcc5726609ea683b83a2555744f"
+          "id": "blackjack-sticks3-0.12.16-install.bin",
+          "url": "firmware/blackjack-sticks3-0.12.16-install.bin",
+          "bytes": 3429488,
+          "sha256": "89593204be05807a11b7803f8f88bc03539640810ef0e088905a0446cd212815"
         }
       ],
       "parts": [
         {
-          "file": "blackjack-sticks3-0.12.15-install.bin",
+          "file": "blackjack-sticks3-0.12.16-install.bin",
           "sourceOffset": 0,
           "length": 32768,
           "address": 0,
           "kind": "bootloader"
         },
         {
-          "file": "blackjack-sticks3-0.12.15-install.bin",
+          "file": "blackjack-sticks3-0.12.16-install.bin",
           "sourceOffset": 32768,
           "length": 4096,
           "address": 32768,
           "kind": "partitions"
         },
         {
-          "file": "blackjack-sticks3-0.12.15-install.bin",
+          "file": "blackjack-sticks3-0.12.16-install.bin",
           "sourceOffset": 57344,
           "length": 8192,
           "address": 57344,
           "kind": "ota"
         },
         {
-          "file": "blackjack-sticks3-0.12.15-app.bin",
+          "file": "blackjack-sticks3-0.12.16-app.bin",
           "sourceOffset": 0,
-          "length": 3361920,
+          "length": 3363952,
           "address": 65536,
           "kind": "application"
         }
@@ -606,62 +606,62 @@
       ],
       "upstream": {
         "repository": "xberenguer/blackjack-trainer",
-        "tag": "v0.12.15",
-        "commit": "0999877314cabdb3300cc1d6a09afab95d3510be",
-        "releaseId": 469047594,
+        "tag": "v0.12.16",
+        "commit": "cf508d3d4db47a82afba1efae8b351bfd31e0909",
+        "releaseId": 469086592,
         "assets": {
           "flasher-release.json": {
-            "id": 831784365,
+            "id": 831924315,
             "bytes": 4450,
-            "sha256": "ee24b236a0312f406f497795a32b760abc9f64808027eb18982d624940cecfb1"
+            "sha256": "05da8985805e26d71b0ed82f5a5489ddd8885ba9e66fcb05c14573e411d1bd78"
           },
           "blackjack-sticks3-app.bin": {
-            "id": 831783916,
-            "bytes": 3361920,
-            "sha256": "9a4d60cf0b7462bcf7ae649c006196f80da19660b51ba116c6b42e79670a5522"
+            "id": 831923992,
+            "bytes": 3363952,
+            "sha256": "c9d3f948b39289fd9f5fb843b79940c724da7c0a8f7419cf3a465c865779351e"
           },
           "blackjack-sticks3-install.bin": {
-            "id": 831784075,
-            "bytes": 3427456,
-            "sha256": "feeb2e2b032bae7edaf1de4f0f84e575c0c19bcc5726609ea683b83a2555744f"
+            "id": 831924105,
+            "bytes": 3429488,
+            "sha256": "89593204be05807a11b7803f8f88bc03539640810ef0e088905a0446cd212815"
           },
           "blackjack-waveshare175c-app.bin": {
-            "id": 831784246,
-            "bytes": 3463584,
-            "sha256": "126c6f33a1cf6a03108a2e5451b228d830efaab3d5b980eadbe4aedcac605cd2"
+            "id": 831924209,
+            "bytes": 3465968,
+            "sha256": "82f744565ab7c204e7ce8370b583e4915d98ae6e36a70ac68378dae2363f577e"
           },
           "SHA256SUMS": {
-            "id": 831783853,
+            "id": 831923927,
             "bytes": 373,
-            "sha256": "8028b68b1d1c3cbb1eb8b973f98f132143eb29f3b7301381796e2dbab2cf22e9"
+            "sha256": "9e478c901071ea5f4fd8e8efd4aa46da0cbc69aa4b67e903c6a07fa599ddf54a"
           }
         }
       }
     },
     {
-      "id": "blackjack-waveshare175c-0.12.15",
+      "id": "blackjack-waveshare175c-0.12.16",
       "project": "blackjack",
       "device": "waveshare175c",
-      "version": "0.12.15",
+      "version": "0.12.16",
       "contract": "blackjack-waveshare175c-v1",
       "status": "Preview",
       "description": "Offline blackjack, Hi-Lo practice, drills and session analysis with two-button controls.",
       "qualification": "Stable firmware release: native CI, source identity, image checksums and exact flash layout verified. The browser Waveshare application-only installation remains a preview pending physical qualification. Factory data and private session regions are excluded from installer write authority.",
-      "source": "https://github.com/xberenguer/blackjack-trainer/tree/0999877314cabdb3300cc1d6a09afab95d3510be",
-      "manual": "https://github.com/xberenguer/blackjack-trainer/blob/v0.12.15/docs/INSTALL.md",
+      "source": "https://github.com/xberenguer/blackjack-trainer/tree/cf508d3d4db47a82afba1efae8b351bfd31e0909",
+      "manual": "https://github.com/xberenguer/blackjack-trainer/blob/v0.12.16/docs/INSTALL.md",
       "files": [
         {
-          "id": "blackjack-waveshare175c-0.12.15-app.bin",
-          "url": "firmware/blackjack-waveshare175c-0.12.15-app.bin",
-          "bytes": 3463584,
-          "sha256": "126c6f33a1cf6a03108a2e5451b228d830efaab3d5b980eadbe4aedcac605cd2"
+          "id": "blackjack-waveshare175c-0.12.16-app.bin",
+          "url": "firmware/blackjack-waveshare175c-0.12.16-app.bin",
+          "bytes": 3465968,
+          "sha256": "82f744565ab7c204e7ce8370b583e4915d98ae6e36a70ac68378dae2363f577e"
         }
       ],
       "parts": [
         {
-          "file": "blackjack-waveshare175c-0.12.15-app.bin",
+          "file": "blackjack-waveshare175c-0.12.16-app.bin",
           "sourceOffset": 0,
-          "length": 3463584,
+          "length": 3465968,
           "address": 2097152,
           "kind": "application"
         }
@@ -726,34 +726,34 @@
       ],
       "upstream": {
         "repository": "xberenguer/blackjack-trainer",
-        "tag": "v0.12.15",
-        "commit": "0999877314cabdb3300cc1d6a09afab95d3510be",
-        "releaseId": 469047594,
+        "tag": "v0.12.16",
+        "commit": "cf508d3d4db47a82afba1efae8b351bfd31e0909",
+        "releaseId": 469086592,
         "assets": {
           "flasher-release.json": {
-            "id": 831784365,
+            "id": 831924315,
             "bytes": 4450,
-            "sha256": "ee24b236a0312f406f497795a32b760abc9f64808027eb18982d624940cecfb1"
+            "sha256": "05da8985805e26d71b0ed82f5a5489ddd8885ba9e66fcb05c14573e411d1bd78"
           },
           "blackjack-sticks3-app.bin": {
-            "id": 831783916,
-            "bytes": 3361920,
-            "sha256": "9a4d60cf0b7462bcf7ae649c006196f80da19660b51ba116c6b42e79670a5522"
+            "id": 831923992,
+            "bytes": 3363952,
+            "sha256": "c9d3f948b39289fd9f5fb843b79940c724da7c0a8f7419cf3a465c865779351e"
           },
           "blackjack-sticks3-install.bin": {
-            "id": 831784075,
-            "bytes": 3427456,
-            "sha256": "feeb2e2b032bae7edaf1de4f0f84e575c0c19bcc5726609ea683b83a2555744f"
+            "id": 831924105,
+            "bytes": 3429488,
+            "sha256": "89593204be05807a11b7803f8f88bc03539640810ef0e088905a0446cd212815"
           },
           "blackjack-waveshare175c-app.bin": {
-            "id": 831784246,
-            "bytes": 3463584,
-            "sha256": "126c6f33a1cf6a03108a2e5451b228d830efaab3d5b980eadbe4aedcac605cd2"
+            "id": 831924209,
+            "bytes": 3465968,
+            "sha256": "82f744565ab7c204e7ce8370b583e4915d98ae6e36a70ac68378dae2363f577e"
           },
           "SHA256SUMS": {
-            "id": 831783853,
+            "id": 831923927,
             "bytes": 373,
-            "sha256": "8028b68b1d1c3cbb1eb8b973f98f132143eb29f3b7301381796e2dbab2cf22e9"
+            "sha256": "9e478c901071ea5f4fd8e8efd4aa46da0cbc69aa4b67e903c6a07fa599ddf54a"
           }
         }
       }
@@ -9500,6 +9500,265 @@
             "id": 831517916,
             "bytes": 95,
             "sha256": "7be3509dc9401573d510408495ef6b764018f96b44478054caa2407095a303cf"
+          }
+        }
+      }
+    },
+    {
+      "id": "blackjack-sticks3-0.12.15",
+      "project": "blackjack",
+      "device": "sticks3",
+      "version": "0.12.15",
+      "contract": "blackjack-sticks3-v1",
+      "status": "Preview",
+      "description": "Offline blackjack, Hi-Lo practice, drills and session analysis with two-button controls.",
+      "qualification": "Stable firmware release: native CI, source identity, image checksums and exact flash layout verified. The browser StickS3 installation and migration path remains a preview pending physical qualification.",
+      "source": "https://github.com/xberenguer/blackjack-trainer/tree/0999877314cabdb3300cc1d6a09afab95d3510be",
+      "manual": "https://github.com/xberenguer/blackjack-trainer/blob/v0.12.15/docs/INSTALL.md",
+      "files": [
+        {
+          "id": "blackjack-sticks3-0.12.15-app.bin",
+          "url": "firmware/blackjack-sticks3-0.12.15-app.bin",
+          "bytes": 3361920,
+          "sha256": "9a4d60cf0b7462bcf7ae649c006196f80da19660b51ba116c6b42e79670a5522"
+        },
+        {
+          "id": "blackjack-sticks3-0.12.15-install.bin",
+          "url": "firmware/blackjack-sticks3-0.12.15-install.bin",
+          "bytes": 3427456,
+          "sha256": "feeb2e2b032bae7edaf1de4f0f84e575c0c19bcc5726609ea683b83a2555744f"
+        }
+      ],
+      "parts": [
+        {
+          "file": "blackjack-sticks3-0.12.15-install.bin",
+          "sourceOffset": 0,
+          "length": 32768,
+          "address": 0,
+          "kind": "bootloader"
+        },
+        {
+          "file": "blackjack-sticks3-0.12.15-install.bin",
+          "sourceOffset": 32768,
+          "length": 4096,
+          "address": 32768,
+          "kind": "partitions"
+        },
+        {
+          "file": "blackjack-sticks3-0.12.15-install.bin",
+          "sourceOffset": 57344,
+          "length": 8192,
+          "address": 57344,
+          "kind": "ota"
+        },
+        {
+          "file": "blackjack-sticks3-0.12.15-app.bin",
+          "sourceOffset": 0,
+          "length": 3361920,
+          "address": 65536,
+          "kind": "application"
+        }
+      ],
+      "partitions": [
+        {
+          "type": 1,
+          "subtype": 2,
+          "offset": 36864,
+          "size": 20480,
+          "label": "nvs",
+          "flags": 0
+        },
+        {
+          "type": 1,
+          "subtype": 0,
+          "offset": 57344,
+          "size": 8192,
+          "label": "otadata",
+          "flags": 0
+        },
+        {
+          "type": 0,
+          "subtype": 16,
+          "offset": 65536,
+          "size": 6291456,
+          "label": "app0",
+          "flags": 0
+        },
+        {
+          "type": 1,
+          "subtype": 130,
+          "offset": 6356992,
+          "size": 1441792,
+          "label": "reserved",
+          "flags": 0
+        },
+        {
+          "type": 1,
+          "subtype": 65,
+          "offset": 7798784,
+          "size": 524288,
+          "label": "rustresume",
+          "flags": 0
+        },
+        {
+          "type": 1,
+          "subtype": 64,
+          "offset": 8323072,
+          "size": 8192,
+          "label": "rustsave",
+          "flags": 0
+        }
+      ],
+      "upstream": {
+        "repository": "xberenguer/blackjack-trainer",
+        "tag": "v0.12.15",
+        "commit": "0999877314cabdb3300cc1d6a09afab95d3510be",
+        "releaseId": 469047594,
+        "assets": {
+          "flasher-release.json": {
+            "id": 831784365,
+            "bytes": 4450,
+            "sha256": "ee24b236a0312f406f497795a32b760abc9f64808027eb18982d624940cecfb1"
+          },
+          "blackjack-sticks3-app.bin": {
+            "id": 831783916,
+            "bytes": 3361920,
+            "sha256": "9a4d60cf0b7462bcf7ae649c006196f80da19660b51ba116c6b42e79670a5522"
+          },
+          "blackjack-sticks3-install.bin": {
+            "id": 831784075,
+            "bytes": 3427456,
+            "sha256": "feeb2e2b032bae7edaf1de4f0f84e575c0c19bcc5726609ea683b83a2555744f"
+          },
+          "blackjack-waveshare175c-app.bin": {
+            "id": 831784246,
+            "bytes": 3463584,
+            "sha256": "126c6f33a1cf6a03108a2e5451b228d830efaab3d5b980eadbe4aedcac605cd2"
+          },
+          "SHA256SUMS": {
+            "id": 831783853,
+            "bytes": 373,
+            "sha256": "8028b68b1d1c3cbb1eb8b973f98f132143eb29f3b7301381796e2dbab2cf22e9"
+          }
+        }
+      }
+    },
+    {
+      "id": "blackjack-waveshare175c-0.12.15",
+      "project": "blackjack",
+      "device": "waveshare175c",
+      "version": "0.12.15",
+      "contract": "blackjack-waveshare175c-v1",
+      "status": "Preview",
+      "description": "Offline blackjack, Hi-Lo practice, drills and session analysis with two-button controls.",
+      "qualification": "Stable firmware release: native CI, source identity, image checksums and exact flash layout verified. The browser Waveshare application-only installation remains a preview pending physical qualification. Factory data and private session regions are excluded from installer write authority.",
+      "source": "https://github.com/xberenguer/blackjack-trainer/tree/0999877314cabdb3300cc1d6a09afab95d3510be",
+      "manual": "https://github.com/xberenguer/blackjack-trainer/blob/v0.12.15/docs/INSTALL.md",
+      "files": [
+        {
+          "id": "blackjack-waveshare175c-0.12.15-app.bin",
+          "url": "firmware/blackjack-waveshare175c-0.12.15-app.bin",
+          "bytes": 3463584,
+          "sha256": "126c6f33a1cf6a03108a2e5451b228d830efaab3d5b980eadbe4aedcac605cd2"
+        }
+      ],
+      "parts": [
+        {
+          "file": "blackjack-waveshare175c-0.12.15-app.bin",
+          "sourceOffset": 0,
+          "length": 3463584,
+          "address": 2097152,
+          "kind": "application"
+        }
+      ],
+      "partitions": [
+        {
+          "type": 1,
+          "subtype": 2,
+          "offset": 36864,
+          "size": 204800,
+          "label": "nvsfactory",
+          "flags": 0
+        },
+        {
+          "type": 1,
+          "subtype": 2,
+          "offset": 241664,
+          "size": 860160,
+          "label": "nvs",
+          "flags": 0
+        },
+        {
+          "type": 1,
+          "subtype": 0,
+          "offset": 1101824,
+          "size": 8192,
+          "label": "otadata",
+          "flags": 0
+        },
+        {
+          "type": 1,
+          "subtype": 1,
+          "offset": 1110016,
+          "size": 4096,
+          "label": "phy_init",
+          "flags": 0
+        },
+        {
+          "type": 1,
+          "subtype": 130,
+          "offset": 1114112,
+          "size": 983040,
+          "label": "model",
+          "flags": 0
+        },
+        {
+          "type": 0,
+          "subtype": 0,
+          "offset": 2097152,
+          "size": 6291456,
+          "label": "factory",
+          "flags": 0
+        },
+        {
+          "type": 1,
+          "subtype": 130,
+          "offset": 8388608,
+          "size": 8388608,
+          "label": "storage",
+          "flags": 0
+        }
+      ],
+      "upstream": {
+        "repository": "xberenguer/blackjack-trainer",
+        "tag": "v0.12.15",
+        "commit": "0999877314cabdb3300cc1d6a09afab95d3510be",
+        "releaseId": 469047594,
+        "assets": {
+          "flasher-release.json": {
+            "id": 831784365,
+            "bytes": 4450,
+            "sha256": "ee24b236a0312f406f497795a32b760abc9f64808027eb18982d624940cecfb1"
+          },
+          "blackjack-sticks3-app.bin": {
+            "id": 831783916,
+            "bytes": 3361920,
+            "sha256": "9a4d60cf0b7462bcf7ae649c006196f80da19660b51ba116c6b42e79670a5522"
+          },
+          "blackjack-sticks3-install.bin": {
+            "id": 831784075,
+            "bytes": 3427456,
+            "sha256": "feeb2e2b032bae7edaf1de4f0f84e575c0c19bcc5726609ea683b83a2555744f"
+          },
+          "blackjack-waveshare175c-app.bin": {
+            "id": 831784246,
+            "bytes": 3463584,
+            "sha256": "126c6f33a1cf6a03108a2e5451b228d830efaab3d5b980eadbe4aedcac605cd2"
+          },
+          "SHA256SUMS": {
+            "id": 831783853,
+            "bytes": 373,
+            "sha256": "8028b68b1d1c3cbb1eb8b973f98f132143eb29f3b7301381796e2dbab2cf22e9"
           }
         }
       }
