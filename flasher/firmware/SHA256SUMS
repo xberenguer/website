@@ -160,3 +160,10 @@ d446eed1663db531ac8dbe927d41e32f262d0c445a323085e76b4bfd25f24d3c  blackjack-phoe
 c9d3f948b39289fd9f5fb843b79940c724da7c0a8f7419cf3a465c865779351e  blackjack-sticks3-0.12.16-app.bin
 89593204be05807a11b7803f8f88bc03539640810ef0e088905a0446cd212815  blackjack-sticks3-0.12.16-install.bin
 82f744565ab7c204e7ce8370b583e4915d98ae6e36a70ac68378dae2363f577e  blackjack-waveshare175c-0.12.16-app.bin
+1776e4dd896a69d0a5c2e79957b0e2a88aa4129b1381d6478683515a1f6af343  blackjack-phoenix-link-sticks3-0.1.6-bootloader.bin
+404c63a127af7421b083b46c549ad998042c67660db0afc524576a175424292c  blackjack-phoenix-link-sticks3-0.1.6-partitions.bin
+7d2c7ac4888bfd75cd5f56e8d61f69595121183afc81556c876732fd3782c62f  blackjack-phoenix-link-sticks3-0.1.6-ota-factory.bin
+856ebbcecd11d0d2124a0f9547d8125895cea327830984402db21173dcbe81bb  blackjack-phoenix-link-sticks3-0.1.6-launcher-phoenix.bin
+c40382e8d4a336d203ccac2f4bb6d8af88ed3d98d624a8e02efc43ef997246a1  blackjack-phoenix-link-sticks3-0.1.6-blackjack.bin
+ff6fb76c36e0b08779a1fa864ac1495cf43c19cada1bb5c70f8bdef85ea5ad01  blackjack-phoenix-link-sticks3-0.1.6-feature-music.bin
+d446eed1663db531ac8dbe927d41e32f262d0c445a323085e76b4bfd25f24d3c  blackjack-phoenix-link-sticks3-0.1.6-feature-atlas.bin
