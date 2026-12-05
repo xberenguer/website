@@ -840,197 +840,197 @@
       }
     },
     {
-      "id": "wanted-waveshare175c-0.2.20",
+      "id": "wanted-waveshare175c-0.2.30",
       "project": "wanted-dead-or-a-wild",
       "device": "waveshare175c",
-      "version": "0.2.20",
+      "version": "0.2.30",
       "contract": "wanted-waveshare175c-v1",
       "wantedLayout": 1,
       "status": "Development build",
       "description": "Offline slot simulator with three bonus games for the round Waveshare.",
       "qualification": "Complete installer including graphics and audio banks. Source receipts, image checksums and exact flash ranges verified. Browser and physical-device qualification are recorded separately.",
-      "source": "https://github.com/xberenguer/wanted-dead-or-a-wild/tree/5d4a1ee0033b4705a08797d5fd6bbef7071e9b6b",
+      "source": "https://github.com/xberenguer/wanted-dead-or-a-wild/tree/42042b54cc446461db92e8bde11680e644e7e083",
       "manual": "https://github.com/xberenguer/wanted-dead-or-a-wild/blob/main/docs/INSTALL.md",
       "files": [
         {
-          "id": "wanted-waveshare175c-0.2.20-app.bin",
-          "url": "firmware/wanted-waveshare175c-0.2.20-app.bin",
-          "bytes": 2371008,
-          "sha256": "5ee063fbda301c067af78888b580f0a2c635152e9df526c9e2de7564624c97ac"
+          "id": "wanted-waveshare175c-0.2.30-app.bin",
+          "url": "firmware/wanted-waveshare175c-0.2.30-app.bin",
+          "bytes": 5140096,
+          "sha256": "b37aafd5854ef7b5eb1ae8f340e54cbfebdbe2d7fd99f4a3d866c09805815638"
         },
         {
-          "id": "wanted-waveshare175c-0.2.20-partitions.bin",
-          "url": "firmware/wanted-waveshare175c-0.2.20-partitions.bin",
+          "id": "wanted-waveshare175c-0.2.30-partitions.bin",
+          "url": "firmware/wanted-waveshare175c-0.2.30-partitions.bin",
           "bytes": 4096,
           "sha256": "5f506bee79c7a83cb72e8478ea1f85b4148ce0bd933eb59636e9e10f2c62e828"
         },
         {
-          "id": "wanted-waveshare175c-0.2.20-ota0.bin",
-          "url": "firmware/wanted-waveshare175c-0.2.20-ota0.bin",
+          "id": "wanted-waveshare175c-0.2.30-ota0.bin",
+          "url": "firmware/wanted-waveshare175c-0.2.30-ota0.bin",
           "bytes": 8192,
           "sha256": "8ba3b110139f45443d4f268d1a3373ef99a1718b71d51664531b83ee2d4b91a3"
         },
         {
-          "id": "wanted-waveshare175c-0.2.20-assets.bin",
-          "url": "firmware/wanted-waveshare175c-0.2.20-assets.bin",
+          "id": "wanted-waveshare175c-0.2.30-assets.bin",
+          "url": "firmware/wanted-waveshare175c-0.2.30-assets.bin",
           "bytes": 5350420,
           "sha256": "a3dd60838765722213cba5f6717df751e51b3ecb2ceaee9de2d8b89e8d3c4cf7"
         },
         {
-          "id": "wanted-waveshare175c-0.2.20-duel-intro.bin",
-          "url": "firmware/wanted-waveshare175c-0.2.20-duel-intro.bin",
+          "id": "wanted-waveshare175c-0.2.30-duel-intro.bin",
+          "url": "firmware/wanted-waveshare175c-0.2.30-duel-intro.bin",
           "bytes": 267471,
           "sha256": "87adc352034c51aa0d9e1c5b3abbea785b48c213e7ab7d866ef27dda91207ee8"
         },
         {
-          "id": "wanted-waveshare175c-0.2.20-vs-header.bin",
-          "url": "firmware/wanted-waveshare175c-0.2.20-vs-header.bin",
+          "id": "wanted-waveshare175c-0.2.30-vs-header.bin",
+          "url": "firmware/wanted-waveshare175c-0.2.30-vs-header.bin",
           "bytes": 4096,
           "sha256": "b0503682946326139d781d3862263dc18d44763dbbd17d11b6c936515ee8d4ae"
         },
         {
-          "id": "wanted-waveshare175c-0.2.20-vs-body.bin",
-          "url": "firmware/wanted-waveshare175c-0.2.20-vs-body.bin",
+          "id": "wanted-waveshare175c-0.2.30-vs-body.bin",
+          "url": "firmware/wanted-waveshare175c-0.2.30-vs-body.bin",
           "bytes": 13138568,
           "sha256": "f7807fd8085debace9b2b00a8fdc3c5b535aceb0d740a6672432986269ac9474"
         },
         {
-          "id": "wanted-waveshare175c-0.2.20-vs-metadata.bin",
-          "url": "firmware/wanted-waveshare175c-0.2.20-vs-metadata.bin",
+          "id": "wanted-waveshare175c-0.2.30-vs-metadata.bin",
+          "url": "firmware/wanted-waveshare175c-0.2.30-vs-metadata.bin",
           "bytes": 72932,
           "sha256": "9b467a34bf3ee79791a1ac18380c6c0231fb13c90f283a923404938a89703b73"
         },
         {
-          "id": "wanted-waveshare175c-0.2.20-vs-glyphs.bin",
-          "url": "firmware/wanted-waveshare175c-0.2.20-vs-glyphs.bin",
+          "id": "wanted-waveshare175c-0.2.30-vs-glyphs.bin",
+          "url": "firmware/wanted-waveshare175c-0.2.30-vs-glyphs.bin",
           "bytes": 196916,
           "sha256": "d4d12805a1240eb6fd93fd304b203367cde6b6a870b6db2ec51963c3feac8584"
         },
         {
-          "id": "wanted-waveshare175c-0.2.20-winfx-header.bin",
-          "url": "firmware/wanted-waveshare175c-0.2.20-winfx-header.bin",
+          "id": "wanted-waveshare175c-0.2.30-winfx-header.bin",
+          "url": "firmware/wanted-waveshare175c-0.2.30-winfx-header.bin",
           "bytes": 4096,
           "sha256": "de1eb12495c6f91222cbd56bb7775e361e17c2101c9d9cfbd0ea719bdfcbce1b"
         },
         {
-          "id": "wanted-waveshare175c-0.2.20-winfx-sticky.bin",
-          "url": "firmware/wanted-waveshare175c-0.2.20-winfx-sticky.bin",
+          "id": "wanted-waveshare175c-0.2.30-winfx-sticky.bin",
+          "url": "firmware/wanted-waveshare175c-0.2.30-winfx-sticky.bin",
           "bytes": 245864,
           "sha256": "c6371264986a8da584b61dfb5da14664b3f1cbad1dfe02afb3347f7bf7fc06d5"
         },
         {
-          "id": "wanted-waveshare175c-0.2.20-winfx-winline.bin",
-          "url": "firmware/wanted-waveshare175c-0.2.20-winfx-winline.bin",
+          "id": "wanted-waveshare175c-0.2.30-winfx-winline.bin",
+          "url": "firmware/wanted-waveshare175c-0.2.30-winfx-winline.bin",
           "bytes": 28896,
           "sha256": "a11539b04b6063200a9d99b53b37e8f405e61a4fac3544698b00a4b9d0e264d5"
         },
         {
-          "id": "wanted-waveshare175c-0.2.20-countup-fonts.bin",
-          "url": "firmware/wanted-waveshare175c-0.2.20-countup-fonts.bin",
+          "id": "wanted-waveshare175c-0.2.30-countup-fonts.bin",
+          "url": "firmware/wanted-waveshare175c-0.2.30-countup-fonts.bin",
           "bytes": 2844714,
           "sha256": "debecb6f7846a7042fe1a6de7a1818cad9c691d1a277d169d12651831a2d6700"
         },
         {
-          "id": "wanted-waveshare175c-0.2.20-feature-buy-art.bin",
-          "url": "firmware/wanted-waveshare175c-0.2.20-feature-buy-art.bin",
+          "id": "wanted-waveshare175c-0.2.30-feature-buy-art.bin",
+          "url": "firmware/wanted-waveshare175c-0.2.30-feature-buy-art.bin",
           "bytes": 71531,
           "sha256": "09fef2fd8912be91aabc96821fdf2dbbfbd4e05e75def3146c0b1aef21c7de03"
         }
       ],
       "parts": [
         {
-          "file": "wanted-waveshare175c-0.2.20-app.bin",
+          "file": "wanted-waveshare175c-0.2.30-app.bin",
           "sourceOffset": 0,
-          "length": 2371008,
+          "length": 5140096,
           "address": 2097152,
           "kind": "application"
         },
         {
-          "file": "wanted-waveshare175c-0.2.20-partitions.bin",
+          "file": "wanted-waveshare175c-0.2.30-partitions.bin",
           "sourceOffset": 0,
           "length": 4096,
           "address": 32768,
           "kind": "partitions"
         },
         {
-          "file": "wanted-waveshare175c-0.2.20-ota0.bin",
+          "file": "wanted-waveshare175c-0.2.30-ota0.bin",
           "sourceOffset": 0,
           "length": 8192,
           "address": 1101824,
           "kind": "ota"
         },
         {
-          "file": "wanted-waveshare175c-0.2.20-assets.bin",
+          "file": "wanted-waveshare175c-0.2.30-assets.bin",
           "sourceOffset": 0,
           "length": 5350420,
           "address": 8388608,
           "kind": "assets"
         },
         {
-          "file": "wanted-waveshare175c-0.2.20-duel-intro.bin",
+          "file": "wanted-waveshare175c-0.2.30-duel-intro.bin",
           "sourceOffset": 0,
           "length": 267471,
           "address": 13742080,
           "kind": "assets"
         },
         {
-          "file": "wanted-waveshare175c-0.2.20-vs-header.bin",
+          "file": "wanted-waveshare175c-0.2.30-vs-header.bin",
           "sourceOffset": 0,
           "length": 4096,
           "address": 16777216,
           "kind": "assets"
         },
         {
-          "file": "wanted-waveshare175c-0.2.20-vs-body.bin",
+          "file": "wanted-waveshare175c-0.2.30-vs-body.bin",
           "sourceOffset": 0,
           "length": 13138568,
           "address": 16781312,
           "kind": "assets"
         },
         {
-          "file": "wanted-waveshare175c-0.2.20-vs-metadata.bin",
+          "file": "wanted-waveshare175c-0.2.30-vs-metadata.bin",
           "sourceOffset": 0,
           "length": 72932,
           "address": 29921280,
           "kind": "assets"
         },
         {
-          "file": "wanted-waveshare175c-0.2.20-vs-glyphs.bin",
+          "file": "wanted-waveshare175c-0.2.30-vs-glyphs.bin",
           "sourceOffset": 0,
           "length": 196916,
           "address": 29995008,
           "kind": "assets"
         },
         {
-          "file": "wanted-waveshare175c-0.2.20-winfx-header.bin",
+          "file": "wanted-waveshare175c-0.2.30-winfx-header.bin",
           "sourceOffset": 0,
           "length": 4096,
           "address": 30195712,
           "kind": "assets"
         },
         {
-          "file": "wanted-waveshare175c-0.2.20-winfx-sticky.bin",
+          "file": "wanted-waveshare175c-0.2.30-winfx-sticky.bin",
           "sourceOffset": 0,
           "length": 245864,
           "address": 30199808,
           "kind": "assets"
         },
         {
-          "file": "wanted-waveshare175c-0.2.20-winfx-winline.bin",
+          "file": "wanted-waveshare175c-0.2.30-winfx-winline.bin",
           "sourceOffset": 0,
           "length": 28896,
           "address": 30449664,
           "kind": "assets"
         },
         {
-          "file": "wanted-waveshare175c-0.2.20-countup-fonts.bin",
+          "file": "wanted-waveshare175c-0.2.30-countup-fonts.bin",
           "sourceOffset": 0,
           "length": 2844714,
           "address": 30482432,
           "kind": "assets"
         },
         {
-          "file": "wanted-waveshare175c-0.2.20-feature-buy-art.bin",
+          "file": "wanted-waveshare175c-0.2.30-feature-buy-art.bin",
           "sourceOffset": 0,
           "length": 71531,
           "address": 33329152,
@@ -1145,99 +1145,99 @@
       ],
       "upstream": {
         "repository": "xberenguer/wanted-dead-or-a-wild",
-        "tag": "v0.2.20",
-        "commit": "5d4a1ee0033b4705a08797d5fd6bbef7071e9b6b",
-        "releaseId": 470161177,
+        "tag": "v0.2.30",
+        "commit": "42042b54cc446461db92e8bde11680e644e7e083",
+        "releaseId": 470470326,
         "assets": {
           "flasher-release.json": {
-            "id": 835940393,
+            "id": 837366169,
             "bytes": 8625,
-            "sha256": "fe05e4193520ffab9b69964b726353d462223ad17f55497a477e0ecef0566ba5"
+            "sha256": "4cdc55ea4a38672db46924d2d255083ea3060fe2693bccd185aecc79ae3ebb89"
           },
           "current.json": {
-            "id": 835940357,
-            "bytes": 14838,
-            "sha256": "be0d46dd3670de6f73cb49939104a0315b8139735b5851dacea6a1a9516c3631"
+            "id": 837366135,
+            "bytes": 17098,
+            "sha256": "b558c8703d3caac7a735f151918a80c24f52761029cb7888356915d4b6203637"
           },
-          "wanted-waveshare-v0.2.20.build.json": {
-            "id": 835941079,
-            "bytes": 66115,
-            "sha256": "97bfa534c7a255dd8f66908365dd628775b7e2436889a5e0939bc175f9561204"
+          "wanted-waveshare-v0.2.30.build.json": {
+            "id": 837367005,
+            "bytes": 67735,
+            "sha256": "f0fd8760287fc088190e094b82b1696904d19af21ba9d8bac16840e879173f87"
           },
-          "wanted-waveshare-v0.2.20.bin": {
-            "id": 835941023,
-            "bytes": 2371008,
-            "sha256": "5ee063fbda301c067af78888b580f0a2c635152e9df526c9e2de7564624c97ac"
+          "wanted-waveshare-v0.2.30.bin": {
+            "id": 837366893,
+            "bytes": 5140096,
+            "sha256": "b37aafd5854ef7b5eb1ae8f340e54cbfebdbe2d7fd99f4a3d866c09805815638"
           },
           "wanted-partitions.bin": {
-            "id": 835940744,
+            "id": 837366503,
             "bytes": 4096,
             "sha256": "5f506bee79c7a83cb72e8478ea1f85b4148ce0bd933eb59636e9e10f2c62e828"
           },
           "wanted-ota0.bin": {
-            "id": 835940717,
+            "id": 837366459,
             "bytes": 8192,
             "sha256": "8ba3b110139f45443d4f268d1a3373ef99a1718b71d51664531b83ee2d4b91a3"
           },
           "wanted-assets.bin": {
-            "id": 835940442,
+            "id": 837366194,
             "bytes": 5350420,
             "sha256": "a3dd60838765722213cba5f6717df751e51b3ecb2ceaee9de2d8b89e8d3c4cf7"
           },
           "wanted-duel-intro.bin": {
-            "id": 835940636,
+            "id": 837366366,
             "bytes": 267471,
             "sha256": "87adc352034c51aa0d9e1c5b3abbea785b48c213e7ab7d866ef27dda91207ee8"
           },
           "wanted-vs-header.bin": {
-            "id": 835940956,
+            "id": 837366810,
             "bytes": 4096,
             "sha256": "b0503682946326139d781d3862263dc18d44763dbbd17d11b6c936515ee8d4ae"
           },
           "wanted-vs-body.bin": {
-            "id": 835940774,
+            "id": 837366539,
             "bytes": 13138568,
             "sha256": "f7807fd8085debace9b2b00a8fdc3c5b535aceb0d740a6672432986269ac9474"
           },
           "wanted-vs-metadata.bin": {
-            "id": 835940988,
+            "id": 837366856,
             "bytes": 72932,
             "sha256": "9b467a34bf3ee79791a1ac18380c6c0231fb13c90f283a923404938a89703b73"
           },
           "wanted-vs-glyphs.bin": {
-            "id": 835940914,
+            "id": 837366747,
             "bytes": 196916,
             "sha256": "d4d12805a1240eb6fd93fd304b203367cde6b6a870b6db2ec51963c3feac8584"
           },
           "wanted-winfx-header.bin": {
-            "id": 835941138,
+            "id": 837367040,
             "bytes": 4096,
             "sha256": "de1eb12495c6f91222cbd56bb7775e361e17c2101c9d9cfbd0ea719bdfcbce1b"
           },
           "wanted-winfx-sticky.bin": {
-            "id": 835941168,
+            "id": 837367064,
             "bytes": 245864,
             "sha256": "c6371264986a8da584b61dfb5da14664b3f1cbad1dfe02afb3347f7bf7fc06d5"
           },
           "wanted-winfx-winline.bin": {
-            "id": 835941218,
+            "id": 837367095,
             "bytes": 28896,
             "sha256": "a11539b04b6063200a9d99b53b37e8f405e61a4fac3544698b00a4b9d0e264d5"
           },
           "wanted-countup-fonts.bin": {
-            "id": 835940558,
+            "id": 837366284,
             "bytes": 2844714,
             "sha256": "debecb6f7846a7042fe1a6de7a1818cad9c691d1a277d169d12651831a2d6700"
           },
           "wanted-feature-buy-art.bin": {
-            "id": 835940685,
+            "id": 837366419,
             "bytes": 71531,
             "sha256": "09fef2fd8912be91aabc96821fdf2dbbfbd4e05e75def3146c0b1aef21c7de03"
           },
           "FLASHER-SHA256SUMS": {
-            "id": 835940322,
+            "id": 837366101,
             "bytes": 1508,
-            "sha256": "33b17d2228cc42bcf86c8929551bc60f02ee7269bbf0fb4d9482b927037050a6"
+            "sha256": "874345711e587c29719bdb8fa44c8bef1e6b67cb63e9b923c69213851565a476"
           }
         }
       }
@@ -11444,6 +11444,409 @@
             "id": 810474770,
             "bytes": 1508,
             "sha256": "6c2949e92cd8630ca3d5834c7c3c8a647f512443264b8a25c832a4406e953a8b"
+          }
+        }
+      }
+    },
+    {
+      "id": "wanted-waveshare175c-0.2.20",
+      "project": "wanted-dead-or-a-wild",
+      "device": "waveshare175c",
+      "version": "0.2.20",
+      "contract": "wanted-waveshare175c-v1",
+      "wantedLayout": 1,
+      "status": "Development build",
+      "description": "Offline slot simulator with three bonus games for the round Waveshare.",
+      "qualification": "Complete installer including graphics and audio banks. Source receipts, image checksums and exact flash ranges verified. Browser and physical-device qualification are recorded separately.",
+      "source": "https://github.com/xberenguer/wanted-dead-or-a-wild/tree/5d4a1ee0033b4705a08797d5fd6bbef7071e9b6b",
+      "manual": "https://github.com/xberenguer/wanted-dead-or-a-wild/blob/main/docs/INSTALL.md",
+      "files": [
+        {
+          "id": "wanted-waveshare175c-0.2.20-app.bin",
+          "url": "firmware/wanted-waveshare175c-0.2.20-app.bin",
+          "bytes": 2371008,
+          "sha256": "5ee063fbda301c067af78888b580f0a2c635152e9df526c9e2de7564624c97ac"
+        },
+        {
+          "id": "wanted-waveshare175c-0.2.20-partitions.bin",
+          "url": "firmware/wanted-waveshare175c-0.2.20-partitions.bin",
+          "bytes": 4096,
+          "sha256": "5f506bee79c7a83cb72e8478ea1f85b4148ce0bd933eb59636e9e10f2c62e828"
+        },
+        {
+          "id": "wanted-waveshare175c-0.2.20-ota0.bin",
+          "url": "firmware/wanted-waveshare175c-0.2.20-ota0.bin",
+          "bytes": 8192,
+          "sha256": "8ba3b110139f45443d4f268d1a3373ef99a1718b71d51664531b83ee2d4b91a3"
+        },
+        {
+          "id": "wanted-waveshare175c-0.2.20-assets.bin",
+          "url": "firmware/wanted-waveshare175c-0.2.20-assets.bin",
+          "bytes": 5350420,
+          "sha256": "a3dd60838765722213cba5f6717df751e51b3ecb2ceaee9de2d8b89e8d3c4cf7"
+        },
+        {
+          "id": "wanted-waveshare175c-0.2.20-duel-intro.bin",
+          "url": "firmware/wanted-waveshare175c-0.2.20-duel-intro.bin",
+          "bytes": 267471,
+          "sha256": "87adc352034c51aa0d9e1c5b3abbea785b48c213e7ab7d866ef27dda91207ee8"
+        },
+        {
+          "id": "wanted-waveshare175c-0.2.20-vs-header.bin",
+          "url": "firmware/wanted-waveshare175c-0.2.20-vs-header.bin",
+          "bytes": 4096,
+          "sha256": "b0503682946326139d781d3862263dc18d44763dbbd17d11b6c936515ee8d4ae"
+        },
+        {
+          "id": "wanted-waveshare175c-0.2.20-vs-body.bin",
+          "url": "firmware/wanted-waveshare175c-0.2.20-vs-body.bin",
+          "bytes": 13138568,
+          "sha256": "f7807fd8085debace9b2b00a8fdc3c5b535aceb0d740a6672432986269ac9474"
+        },
+        {
+          "id": "wanted-waveshare175c-0.2.20-vs-metadata.bin",
+          "url": "firmware/wanted-waveshare175c-0.2.20-vs-metadata.bin",
+          "bytes": 72932,
+          "sha256": "9b467a34bf3ee79791a1ac18380c6c0231fb13c90f283a923404938a89703b73"
+        },
+        {
+          "id": "wanted-waveshare175c-0.2.20-vs-glyphs.bin",
+          "url": "firmware/wanted-waveshare175c-0.2.20-vs-glyphs.bin",
+          "bytes": 196916,
+          "sha256": "d4d12805a1240eb6fd93fd304b203367cde6b6a870b6db2ec51963c3feac8584"
+        },
+        {
+          "id": "wanted-waveshare175c-0.2.20-winfx-header.bin",
+          "url": "firmware/wanted-waveshare175c-0.2.20-winfx-header.bin",
+          "bytes": 4096,
+          "sha256": "de1eb12495c6f91222cbd56bb7775e361e17c2101c9d9cfbd0ea719bdfcbce1b"
+        },
+        {
+          "id": "wanted-waveshare175c-0.2.20-winfx-sticky.bin",
+          "url": "firmware/wanted-waveshare175c-0.2.20-winfx-sticky.bin",
+          "bytes": 245864,
+          "sha256": "c6371264986a8da584b61dfb5da14664b3f1cbad1dfe02afb3347f7bf7fc06d5"
+        },
+        {
+          "id": "wanted-waveshare175c-0.2.20-winfx-winline.bin",
+          "url": "firmware/wanted-waveshare175c-0.2.20-winfx-winline.bin",
+          "bytes": 28896,
+          "sha256": "a11539b04b6063200a9d99b53b37e8f405e61a4fac3544698b00a4b9d0e264d5"
+        },
+        {
+          "id": "wanted-waveshare175c-0.2.20-countup-fonts.bin",
+          "url": "firmware/wanted-waveshare175c-0.2.20-countup-fonts.bin",
+          "bytes": 2844714,
+          "sha256": "debecb6f7846a7042fe1a6de7a1818cad9c691d1a277d169d12651831a2d6700"
+        },
+        {
+          "id": "wanted-waveshare175c-0.2.20-feature-buy-art.bin",
+          "url": "firmware/wanted-waveshare175c-0.2.20-feature-buy-art.bin",
+          "bytes": 71531,
+          "sha256": "09fef2fd8912be91aabc96821fdf2dbbfbd4e05e75def3146c0b1aef21c7de03"
+        }
+      ],
+      "parts": [
+        {
+          "file": "wanted-waveshare175c-0.2.20-app.bin",
+          "sourceOffset": 0,
+          "length": 2371008,
+          "address": 2097152,
+          "kind": "application"
+        },
+        {
+          "file": "wanted-waveshare175c-0.2.20-partitions.bin",
+          "sourceOffset": 0,
+          "length": 4096,
+          "address": 32768,
+          "kind": "partitions"
+        },
+        {
+          "file": "wanted-waveshare175c-0.2.20-ota0.bin",
+          "sourceOffset": 0,
+          "length": 8192,
+          "address": 1101824,
+          "kind": "ota"
+        },
+        {
+          "file": "wanted-waveshare175c-0.2.20-assets.bin",
+          "sourceOffset": 0,
+          "length": 5350420,
+          "address": 8388608,
+          "kind": "assets"
+        },
+        {
+          "file": "wanted-waveshare175c-0.2.20-duel-intro.bin",
+          "sourceOffset": 0,
+          "length": 267471,
+          "address": 13742080,
+          "kind": "assets"
+        },
+        {
+          "file": "wanted-waveshare175c-0.2.20-vs-header.bin",
+          "sourceOffset": 0,
+          "length": 4096,
+          "address": 16777216,
+          "kind": "assets"
+        },
+        {
+          "file": "wanted-waveshare175c-0.2.20-vs-body.bin",
+          "sourceOffset": 0,
+          "length": 13138568,
+          "address": 16781312,
+          "kind": "assets"
+        },
+        {
+          "file": "wanted-waveshare175c-0.2.20-vs-metadata.bin",
+          "sourceOffset": 0,
+          "length": 72932,
+          "address": 29921280,
+          "kind": "assets"
+        },
+        {
+          "file": "wanted-waveshare175c-0.2.20-vs-glyphs.bin",
+          "sourceOffset": 0,
+          "length": 196916,
+          "address": 29995008,
+          "kind": "assets"
+        },
+        {
+          "file": "wanted-waveshare175c-0.2.20-winfx-header.bin",
+          "sourceOffset": 0,
+          "length": 4096,
+          "address": 30195712,
+          "kind": "assets"
+        },
+        {
+          "file": "wanted-waveshare175c-0.2.20-winfx-sticky.bin",
+          "sourceOffset": 0,
+          "length": 245864,
+          "address": 30199808,
+          "kind": "assets"
+        },
+        {
+          "file": "wanted-waveshare175c-0.2.20-winfx-winline.bin",
+          "sourceOffset": 0,
+          "length": 28896,
+          "address": 30449664,
+          "kind": "assets"
+        },
+        {
+          "file": "wanted-waveshare175c-0.2.20-countup-fonts.bin",
+          "sourceOffset": 0,
+          "length": 2844714,
+          "address": 30482432,
+          "kind": "assets"
+        },
+        {
+          "file": "wanted-waveshare175c-0.2.20-feature-buy-art.bin",
+          "sourceOffset": 0,
+          "length": 71531,
+          "address": 33329152,
+          "kind": "assets"
+        }
+      ],
+      "partitions": [
+        {
+          "type": 1,
+          "subtype": 2,
+          "offset": 36864,
+          "size": 204800,
+          "label": "nvsfactory",
+          "flags": 0
+        },
+        {
+          "type": 1,
+          "subtype": 2,
+          "offset": 241664,
+          "size": 860160,
+          "label": "nvs",
+          "flags": 0
+        },
+        {
+          "type": 1,
+          "subtype": 0,
+          "offset": 1101824,
+          "size": 8192,
+          "label": "otadata",
+          "flags": 0
+        },
+        {
+          "type": 1,
+          "subtype": 1,
+          "offset": 1110016,
+          "size": 4096,
+          "label": "phy_init",
+          "flags": 0
+        },
+        {
+          "type": 1,
+          "subtype": 130,
+          "offset": 1114112,
+          "size": 983040,
+          "label": "model",
+          "flags": 0
+        },
+        {
+          "type": 0,
+          "subtype": 16,
+          "offset": 2097152,
+          "size": 5701632,
+          "label": "blackjack",
+          "flags": 0
+        },
+        {
+          "type": 1,
+          "subtype": 65,
+          "offset": 7798784,
+          "size": 524288,
+          "label": "rustresume",
+          "flags": 0
+        },
+        {
+          "type": 1,
+          "subtype": 64,
+          "offset": 8323072,
+          "size": 8192,
+          "label": "rustsave",
+          "flags": 0
+        },
+        {
+          "type": 1,
+          "subtype": 67,
+          "offset": 8388608,
+          "size": 5636096,
+          "label": "wantedassets",
+          "flags": 0
+        },
+        {
+          "type": 1,
+          "subtype": 68,
+          "offset": 14024704,
+          "size": 65536,
+          "label": "wantedstore",
+          "flags": 0
+        },
+        {
+          "type": 0,
+          "subtype": 0,
+          "offset": 14090240,
+          "size": 1572864,
+          "label": "casino",
+          "flags": 0
+        },
+        {
+          "type": 0,
+          "subtype": 17,
+          "offset": 15663104,
+          "size": 1114112,
+          "label": "wanted",
+          "flags": 0
+        },
+        {
+          "type": 1,
+          "subtype": 69,
+          "offset": 16777216,
+          "size": 16777216,
+          "label": "wantedvs",
+          "flags": 0
+        }
+      ],
+      "upstream": {
+        "repository": "xberenguer/wanted-dead-or-a-wild",
+        "tag": "v0.2.20",
+        "commit": "5d4a1ee0033b4705a08797d5fd6bbef7071e9b6b",
+        "releaseId": 470161177,
+        "assets": {
+          "flasher-release.json": {
+            "id": 835940393,
+            "bytes": 8625,
+            "sha256": "fe05e4193520ffab9b69964b726353d462223ad17f55497a477e0ecef0566ba5"
+          },
+          "current.json": {
+            "id": 835940357,
+            "bytes": 14838,
+            "sha256": "be0d46dd3670de6f73cb49939104a0315b8139735b5851dacea6a1a9516c3631"
+          },
+          "wanted-waveshare-v0.2.20.build.json": {
+            "id": 835941079,
+            "bytes": 66115,
+            "sha256": "97bfa534c7a255dd8f66908365dd628775b7e2436889a5e0939bc175f9561204"
+          },
+          "wanted-waveshare-v0.2.20.bin": {
+            "id": 835941023,
+            "bytes": 2371008,
+            "sha256": "5ee063fbda301c067af78888b580f0a2c635152e9df526c9e2de7564624c97ac"
+          },
+          "wanted-partitions.bin": {
+            "id": 835940744,
+            "bytes": 4096,
+            "sha256": "5f506bee79c7a83cb72e8478ea1f85b4148ce0bd933eb59636e9e10f2c62e828"
+          },
+          "wanted-ota0.bin": {
+            "id": 835940717,
+            "bytes": 8192,
+            "sha256": "8ba3b110139f45443d4f268d1a3373ef99a1718b71d51664531b83ee2d4b91a3"
+          },
+          "wanted-assets.bin": {
+            "id": 835940442,
+            "bytes": 5350420,
+            "sha256": "a3dd60838765722213cba5f6717df751e51b3ecb2ceaee9de2d8b89e8d3c4cf7"
+          },
+          "wanted-duel-intro.bin": {
+            "id": 835940636,
+            "bytes": 267471,
+            "sha256": "87adc352034c51aa0d9e1c5b3abbea785b48c213e7ab7d866ef27dda91207ee8"
+          },
+          "wanted-vs-header.bin": {
+            "id": 835940956,
+            "bytes": 4096,
+            "sha256": "b0503682946326139d781d3862263dc18d44763dbbd17d11b6c936515ee8d4ae"
+          },
+          "wanted-vs-body.bin": {
+            "id": 835940774,
+            "bytes": 13138568,
+            "sha256": "f7807fd8085debace9b2b00a8fdc3c5b535aceb0d740a6672432986269ac9474"
+          },
+          "wanted-vs-metadata.bin": {
+            "id": 835940988,
+            "bytes": 72932,
+            "sha256": "9b467a34bf3ee79791a1ac18380c6c0231fb13c90f283a923404938a89703b73"
+          },
+          "wanted-vs-glyphs.bin": {
+            "id": 835940914,
+            "bytes": 196916,
+            "sha256": "d4d12805a1240eb6fd93fd304b203367cde6b6a870b6db2ec51963c3feac8584"
+          },
+          "wanted-winfx-header.bin": {
+            "id": 835941138,
+            "bytes": 4096,
+            "sha256": "de1eb12495c6f91222cbd56bb7775e361e17c2101c9d9cfbd0ea719bdfcbce1b"
+          },
+          "wanted-winfx-sticky.bin": {
+            "id": 835941168,
+            "bytes": 245864,
+            "sha256": "c6371264986a8da584b61dfb5da14664b3f1cbad1dfe02afb3347f7bf7fc06d5"
+          },
+          "wanted-winfx-winline.bin": {
+            "id": 835941218,
+            "bytes": 28896,
+            "sha256": "a11539b04b6063200a9d99b53b37e8f405e61a4fac3544698b00a4b9d0e264d5"
+          },
+          "wanted-countup-fonts.bin": {
+            "id": 835940558,
+            "bytes": 2844714,
+            "sha256": "debecb6f7846a7042fe1a6de7a1818cad9c691d1a277d169d12651831a2d6700"
+          },
+          "wanted-feature-buy-art.bin": {
+            "id": 835940685,
+            "bytes": 71531,
+            "sha256": "09fef2fd8912be91aabc96821fdf2dbbfbd4e05e75def3146c0b1aef21c7de03"
+          },
+          "FLASHER-SHA256SUMS": {
+            "id": 835940322,
+            "bytes": 1508,
+            "sha256": "33b17d2228cc42bcf86c8929551bc60f02ee7269bbf0fb4d9482b927037050a6"
           }
         }
       }
