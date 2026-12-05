@@ -82,16 +82,17 @@
     {
       "project": "wanted-dead-or-a-wild",
       "repository": "xberenguer/wanted-dead-or-a-wild",
-      "tag": "v0.2.18",
-      "releaseUrl": "https://github.com/xberenguer/wanted-dead-or-a-wild/releases/tag/v0.2.18",
+      "tag": "v0.2.20",
+      "releaseUrl": "https://github.com/xberenguer/wanted-dead-or-a-wild/releases/tag/v0.2.20",
       "state": "current",
       "message": "Latest published development build and complete installer verified.",
       "devices": [
         {
           "device": "waveshare175c",
-          "offeredVersion": "0.2.18"
+          "offeredVersion": "0.2.20"
         }
-      ]
+      ],
+      "checkedAt": "2026-12-05T08:48:22+00:00"
     },
     {
       "project": "blackjack-phoenix-link",
