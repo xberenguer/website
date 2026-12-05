@@ -1,5 +1,5 @@
 {
-  "checkedAt": "2026-12-05T08:07:31+00:00",
+  "checkedAt": "2026-12-05T17:14:20+00:00",
   "projects": [
     {
       "project": "seeder",
@@ -91,8 +91,7 @@
           "device": "waveshare175c",
           "offeredVersion": "0.2.30"
         }
-      ],
-      "checkedAt": "2026-12-05T16:29:23+00:00"
+      ]
     },
     {
       "project": "blackjack-phoenix-link",
