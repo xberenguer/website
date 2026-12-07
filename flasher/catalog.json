@@ -269,60 +269,60 @@
       "voxelFlightLayout": true
     },
     {
-      "id": "phoenix-sticks3-0.2.179",
+      "id": "phoenix-sticks3-0.2.196",
       "project": "phoenix",
       "device": "sticks3",
-      "version": "0.2.179",
+      "version": "0.2.196",
       "status": "Published firmware",
       "description": "Offline Confucius Say / Phoenix Link-inspired play-money game.",
       "qualification": "Published stable Phoenix firmware. Release hashes, ESP32-S3 images and the 8MB partition contract were checked. Firmware publication does not itself qualify a browser USB installation on hardware.",
-      "source": "https://github.com/xberenguer/phoenix-link-confucius-say/tree/v0.2.179",
-      "manual": "https://github.com/xberenguer/phoenix-link-confucius-say/blob/v0.2.179/README.md",
+      "source": "https://github.com/xberenguer/phoenix-link-confucius-say/tree/v0.2.196",
+      "manual": "https://github.com/xberenguer/phoenix-link-confucius-say/blob/v0.2.196/README.md",
       "files": [
         {
-          "id": "phoenix-confucius-sticks3-0.2.179.bin",
-          "url": "firmware/phoenix-confucius-sticks3-0.2.179.bin",
-          "bytes": 6477408,
-          "sha256": "68f89fa52dafe4abd59fe824bb8e8795ce6899461fb6818e914db1680a55d9c1"
+          "id": "phoenix-confucius-sticks3-0.2.196.bin",
+          "url": "firmware/phoenix-confucius-sticks3-0.2.196.bin",
+          "bytes": 6099568,
+          "sha256": "a5b33e51d56dda232f119c9a42c02ce692ad75c7a8cd13af5fb8ae77a64b9e56"
         },
         {
-          "id": "phoenix-confucius-assets-0.2.179.bin",
-          "url": "firmware/phoenix-confucius-assets-0.2.179.bin",
+          "id": "phoenix-confucius-assets-0.2.196.bin",
+          "url": "firmware/phoenix-confucius-assets-0.2.196.bin",
           "bytes": 1572864,
           "sha256": "acffb4e8b392321bf4767b679ed6a9a6fed95a41777524fa29bf510c92564181"
         }
       ],
       "parts": [
         {
-          "file": "phoenix-confucius-sticks3-0.2.179.bin",
+          "file": "phoenix-confucius-sticks3-0.2.196.bin",
           "sourceOffset": 0,
           "length": 32768,
           "address": 0,
           "kind": "bootloader"
         },
         {
-          "file": "phoenix-confucius-sticks3-0.2.179.bin",
+          "file": "phoenix-confucius-sticks3-0.2.196.bin",
           "sourceOffset": 32768,
           "length": 4096,
           "address": 32768,
           "kind": "partitions"
         },
         {
-          "file": "phoenix-confucius-sticks3-0.2.179.bin",
+          "file": "phoenix-confucius-sticks3-0.2.196.bin",
           "sourceOffset": 57344,
           "length": 8192,
           "address": 57344,
           "kind": "ota"
         },
         {
-          "file": "phoenix-confucius-sticks3-0.2.179.bin",
+          "file": "phoenix-confucius-sticks3-0.2.196.bin",
           "sourceOffset": 65536,
-          "length": 6411872,
+          "length": 6034032,
           "address": 65536,
           "kind": "application"
         },
         {
-          "file": "phoenix-confucius-assets-0.2.179.bin",
+          "file": "phoenix-confucius-assets-0.2.196.bin",
           "sourceOffset": 0,
           "length": 1572864,
           "address": 6750208,
@@ -373,24 +373,24 @@
       ],
       "upstream": {
         "repository": "xberenguer/phoenix-link-confucius-say",
-        "tag": "v0.2.179",
-        "commit": "62685af515d03d3eb88d374b8c51fe7d9122dee4",
-        "releaseId": 462697505,
+        "tag": "v0.2.196",
+        "commit": "cb46357d6c4a3d205a69ded7fb246b78c4371c2a",
+        "releaseId": 471881079,
         "assets": {
           "phoenix-confucius-sticks3.bin": {
-            "id": 810034957,
-            "bytes": 6477408,
-            "sha256": "68f89fa52dafe4abd59fe824bb8e8795ce6899461fb6818e914db1680a55d9c1"
+            "id": 844165353,
+            "bytes": 6099568,
+            "sha256": "a5b33e51d56dda232f119c9a42c02ce692ad75c7a8cd13af5fb8ae77a64b9e56"
           },
           "feature-assets.bin": {
-            "id": 810035239,
+            "id": 844165173,
             "bytes": 1572864,
             "sha256": "acffb4e8b392321bf4767b679ed6a9a6fed95a41777524fa29bf510c92564181"
           },
           "SHA256SUMS.txt": {
-            "id": 810035366,
-            "bytes": 273,
-            "sha256": "84db7ca41600e9ad9da574b586150da4401abb8081886dbf22fa6fd513e1dea3"
+            "id": 844165135,
+            "bytes": 352,
+            "sha256": "29853863c6e691047d05a167f612a385068fd88e153cbeb6aa9263a69898ae8f"
           }
         }
       }
@@ -11847,6 +11847,133 @@
             "id": 835940322,
             "bytes": 1508,
             "sha256": "33b17d2228cc42bcf86c8929551bc60f02ee7269bbf0fb4d9482b927037050a6"
+          }
+        }
+      }
+    },
+    {
+      "id": "phoenix-sticks3-0.2.179",
+      "project": "phoenix",
+      "device": "sticks3",
+      "version": "0.2.179",
+      "status": "Published firmware",
+      "description": "Offline Confucius Say / Phoenix Link-inspired play-money game.",
+      "qualification": "Published stable Phoenix firmware. Release hashes, ESP32-S3 images and the 8MB partition contract were checked. Firmware publication does not itself qualify a browser USB installation on hardware.",
+      "source": "https://github.com/xberenguer/phoenix-link-confucius-say/tree/v0.2.179",
+      "manual": "https://github.com/xberenguer/phoenix-link-confucius-say/blob/v0.2.179/README.md",
+      "files": [
+        {
+          "id": "phoenix-confucius-sticks3-0.2.179.bin",
+          "url": "firmware/phoenix-confucius-sticks3-0.2.179.bin",
+          "bytes": 6477408,
+          "sha256": "68f89fa52dafe4abd59fe824bb8e8795ce6899461fb6818e914db1680a55d9c1"
+        },
+        {
+          "id": "phoenix-confucius-assets-0.2.179.bin",
+          "url": "firmware/phoenix-confucius-assets-0.2.179.bin",
+          "bytes": 1572864,
+          "sha256": "acffb4e8b392321bf4767b679ed6a9a6fed95a41777524fa29bf510c92564181"
+        }
+      ],
+      "parts": [
+        {
+          "file": "phoenix-confucius-sticks3-0.2.179.bin",
+          "sourceOffset": 0,
+          "length": 32768,
+          "address": 0,
+          "kind": "bootloader"
+        },
+        {
+          "file": "phoenix-confucius-sticks3-0.2.179.bin",
+          "sourceOffset": 32768,
+          "length": 4096,
+          "address": 32768,
+          "kind": "partitions"
+        },
+        {
+          "file": "phoenix-confucius-sticks3-0.2.179.bin",
+          "sourceOffset": 57344,
+          "length": 8192,
+          "address": 57344,
+          "kind": "ota"
+        },
+        {
+          "file": "phoenix-confucius-sticks3-0.2.179.bin",
+          "sourceOffset": 65536,
+          "length": 6411872,
+          "address": 65536,
+          "kind": "application"
+        },
+        {
+          "file": "phoenix-confucius-assets-0.2.179.bin",
+          "sourceOffset": 0,
+          "length": 1572864,
+          "address": 6750208,
+          "kind": "assets"
+        }
+      ],
+      "partitions": [
+        {
+          "type": 1,
+          "subtype": 2,
+          "offset": 36864,
+          "size": 20480,
+          "label": "nvs",
+          "flags": 0
+        },
+        {
+          "type": 1,
+          "subtype": 0,
+          "offset": 57344,
+          "size": 8192,
+          "label": "otadata",
+          "flags": 0
+        },
+        {
+          "type": 0,
+          "subtype": 16,
+          "offset": 65536,
+          "size": 6684672,
+          "label": "app0",
+          "flags": 0
+        },
+        {
+          "type": 1,
+          "subtype": 130,
+          "offset": 6750208,
+          "size": 1572864,
+          "label": "spiffs",
+          "flags": 0
+        },
+        {
+          "type": 1,
+          "subtype": 3,
+          "offset": 8323072,
+          "size": 65536,
+          "label": "coredump",
+          "flags": 0
+        }
+      ],
+      "upstream": {
+        "repository": "xberenguer/phoenix-link-confucius-say",
+        "tag": "v0.2.179",
+        "commit": "62685af515d03d3eb88d374b8c51fe7d9122dee4",
+        "releaseId": 462697505,
+        "assets": {
+          "phoenix-confucius-sticks3.bin": {
+            "id": 810034957,
+            "bytes": 6477408,
+            "sha256": "68f89fa52dafe4abd59fe824bb8e8795ce6899461fb6818e914db1680a55d9c1"
+          },
+          "feature-assets.bin": {
+            "id": 810035239,
+            "bytes": 1572864,
+            "sha256": "acffb4e8b392321bf4767b679ed6a9a6fed95a41777524fa29bf510c92564181"
+          },
+          "SHA256SUMS.txt": {
+            "id": 810035366,
+            "bytes": 273,
+            "sha256": "84db7ca41600e9ad9da574b586150da4401abb8081886dbf22fa6fd513e1dea3"
           }
         }
       }

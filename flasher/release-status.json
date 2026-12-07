@@ -22,16 +22,17 @@
     {
       "project": "phoenix",
       "repository": "xberenguer/phoenix-link-confucius-say",
-      "tag": "v0.2.179",
-      "releaseUrl": "https://github.com/xberenguer/phoenix-link-confucius-say/releases/tag/v0.2.179",
+      "tag": "v0.2.196",
+      "releaseUrl": "https://github.com/xberenguer/phoenix-link-confucius-say/releases/tag/v0.2.196",
       "state": "current",
       "message": "Latest published stable release verified.",
       "devices": [
         {
           "device": "sticks3",
-          "offeredVersion": "0.2.179"
+          "offeredVersion": "0.2.196"
         }
-      ]
+      ],
+      "checkedAt": "2026-12-07T06:50:36+00:00"
     },
     {
       "project": "stopwatch",
