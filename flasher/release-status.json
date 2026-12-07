@@ -98,16 +98,17 @@
     {
       "project": "blackjack-phoenix-link",
       "repository": "xberenguer/blackjack-phoenix-link",
-      "tag": "v0.1.9",
-      "releaseUrl": "https://github.com/xberenguer/blackjack-phoenix-link/releases/tag/v0.1.9",
+      "tag": "v0.1.10",
+      "releaseUrl": "https://github.com/xberenguer/blackjack-phoenix-link/releases/tag/v0.1.10",
       "state": "current",
       "message": "Latest published stable release verified.",
       "devices": [
         {
           "device": "sticks3",
-          "offeredVersion": "0.1.9"
+          "offeredVersion": "0.1.10"
         }
-      ]
+      ],
+      "checkedAt": "2026-12-07T07:08:20+00:00"
     }
   ]
 }
