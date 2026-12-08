@@ -1243,105 +1243,105 @@
       }
     },
     {
-      "id": "blackjack-phoenix-link-sticks3-0.1.10",
+      "id": "blackjack-phoenix-link-sticks3-0.1.11",
       "project": "blackjack-phoenix-link",
       "device": "sticks3",
-      "version": "0.1.10",
+      "version": "0.1.11",
       "contract": "blackjack-phoenix-link-sticks3-v1",
       "status": "Published release",
       "description": "Blackjack and Phoenix Link: Confucius Say on one StickS3.",
       "qualification": "Verified public bundle and StickS3 partition layout.",
       "source": "https://github.com/xberenguer/blackjack-phoenix-link/tree/6d2f6f69803f0e51c37edc2350a69391e2c6617a",
-      "manual": "https://github.com/xberenguer/blackjack-phoenix-link/blob/v0.1.10/INSTALL.md",
+      "manual": "https://github.com/xberenguer/blackjack-phoenix-link/blob/v0.1.11/INSTALL.md",
       "files": [
         {
-          "id": "blackjack-phoenix-link-sticks3-0.1.10-bootloader.bin",
-          "url": "firmware/blackjack-phoenix-link-sticks3-0.1.10-bootloader.bin",
+          "id": "blackjack-phoenix-link-sticks3-0.1.11-bootloader.bin",
+          "url": "firmware/blackjack-phoenix-link-sticks3-0.1.11-bootloader.bin",
           "bytes": 15104,
           "sha256": "1776e4dd896a69d0a5c2e79957b0e2a88aa4129b1381d6478683515a1f6af343"
         },
         {
-          "id": "blackjack-phoenix-link-sticks3-0.1.10-partitions.bin",
-          "url": "firmware/blackjack-phoenix-link-sticks3-0.1.10-partitions.bin",
+          "id": "blackjack-phoenix-link-sticks3-0.1.11-partitions.bin",
+          "url": "firmware/blackjack-phoenix-link-sticks3-0.1.11-partitions.bin",
           "bytes": 4096,
           "sha256": "404c63a127af7421b083b46c549ad998042c67660db0afc524576a175424292c"
         },
         {
-          "id": "blackjack-phoenix-link-sticks3-0.1.10-ota-factory.bin",
-          "url": "firmware/blackjack-phoenix-link-sticks3-0.1.10-ota-factory.bin",
+          "id": "blackjack-phoenix-link-sticks3-0.1.11-ota-factory.bin",
+          "url": "firmware/blackjack-phoenix-link-sticks3-0.1.11-ota-factory.bin",
           "bytes": 8192,
           "sha256": "7d2c7ac4888bfd75cd5f56e8d61f69595121183afc81556c876732fd3782c62f"
         },
         {
-          "id": "blackjack-phoenix-link-sticks3-0.1.10-launcher-phoenix.bin",
-          "url": "firmware/blackjack-phoenix-link-sticks3-0.1.10-launcher-phoenix.bin",
+          "id": "blackjack-phoenix-link-sticks3-0.1.11-launcher-phoenix.bin",
+          "url": "firmware/blackjack-phoenix-link-sticks3-0.1.11-launcher-phoenix.bin",
           "bytes": 4068864,
           "sha256": "ee9a11c6c5b1dc8c57073e467ac196b63a57a7c5790420fcb08b5b913131f86e"
         },
         {
-          "id": "blackjack-phoenix-link-sticks3-0.1.10-blackjack.bin",
-          "url": "firmware/blackjack-phoenix-link-sticks3-0.1.10-blackjack.bin",
-          "bytes": 2121600,
-          "sha256": "600dabef55436fc661d73dda0d942407c540284c9b820d987d9c130e1e75a09f"
+          "id": "blackjack-phoenix-link-sticks3-0.1.11-blackjack.bin",
+          "url": "firmware/blackjack-phoenix-link-sticks3-0.1.11-blackjack.bin",
+          "bytes": 2121664,
+          "sha256": "1cecd6441c496178b4d7bb88ba08cd319bab50fd476119a81b86983b92dbf0d3"
         },
         {
-          "id": "blackjack-phoenix-link-sticks3-0.1.10-feature-music.bin",
-          "url": "firmware/blackjack-phoenix-link-sticks3-0.1.10-feature-music.bin",
+          "id": "blackjack-phoenix-link-sticks3-0.1.11-feature-music.bin",
+          "url": "firmware/blackjack-phoenix-link-sticks3-0.1.11-feature-music.bin",
           "bytes": 1202511,
           "sha256": "ff6fb76c36e0b08779a1fa864ac1495cf43c19cada1bb5c70f8bdef85ea5ad01"
         },
         {
-          "id": "blackjack-phoenix-link-sticks3-0.1.10-feature-atlas.bin",
-          "url": "firmware/blackjack-phoenix-link-sticks3-0.1.10-feature-atlas.bin",
+          "id": "blackjack-phoenix-link-sticks3-0.1.11-feature-atlas.bin",
+          "url": "firmware/blackjack-phoenix-link-sticks3-0.1.11-feature-atlas.bin",
           "bytes": 199677,
           "sha256": "d446eed1663db531ac8dbe927d41e32f262d0c445a323085e76b4bfd25f24d3c"
         }
       ],
       "parts": [
         {
-          "file": "blackjack-phoenix-link-sticks3-0.1.10-bootloader.bin",
+          "file": "blackjack-phoenix-link-sticks3-0.1.11-bootloader.bin",
           "sourceOffset": 0,
           "length": 15104,
           "address": 0,
           "kind": "bootloader"
         },
         {
-          "file": "blackjack-phoenix-link-sticks3-0.1.10-partitions.bin",
+          "file": "blackjack-phoenix-link-sticks3-0.1.11-partitions.bin",
           "sourceOffset": 0,
           "length": 4096,
           "address": 32768,
           "kind": "partitions"
         },
         {
-          "file": "blackjack-phoenix-link-sticks3-0.1.10-ota-factory.bin",
+          "file": "blackjack-phoenix-link-sticks3-0.1.11-ota-factory.bin",
           "sourceOffset": 0,
           "length": 8192,
           "address": 57344,
           "kind": "ota"
         },
         {
-          "file": "blackjack-phoenix-link-sticks3-0.1.10-launcher-phoenix.bin",
+          "file": "blackjack-phoenix-link-sticks3-0.1.11-launcher-phoenix.bin",
           "sourceOffset": 0,
           "length": 4068864,
           "address": 65536,
           "kind": "application"
         },
         {
-          "file": "blackjack-phoenix-link-sticks3-0.1.10-blackjack.bin",
+          "file": "blackjack-phoenix-link-sticks3-0.1.11-blackjack.bin",
           "sourceOffset": 0,
-          "length": 2121600,
+          "length": 2121664,
           "address": 4259840,
           "kind": "application"
         },
         {
-          "file": "blackjack-phoenix-link-sticks3-0.1.10-feature-music.bin",
+          "file": "blackjack-phoenix-link-sticks3-0.1.11-feature-music.bin",
           "sourceOffset": 0,
           "length": 1202511,
           "address": 6381568,
           "kind": "assets"
         },
         {
-          "file": "blackjack-phoenix-link-sticks3-0.1.10-feature-atlas.bin",
+          "file": "blackjack-phoenix-link-sticks3-0.1.11-feature-atlas.bin",
           "sourceOffset": 0,
           "length": 199677,
           "address": 7585792,
@@ -1416,19 +1416,19 @@
       ],
       "upstream": {
         "repository": "xberenguer/blackjack-phoenix-link",
-        "tag": "v0.1.10",
+        "tag": "v0.1.11",
         "commit": "6d2f6f69803f0e51c37edc2350a69391e2c6617a",
-        "releaseId": 471923552,
+        "releaseId": 474304038,
         "assets": {
-          "sticks3-dual-boot-v0.1.10.zip": {
-            "id": 844336400,
-            "bytes": 6046163,
-            "sha256": "2fe8c5f55279f49663f58bc669c1872049e6dcfec2a56778a5606240e41d7dac"
+          "sticks3-dual-boot-v0.1.11.zip": {
+            "id": 852202008,
+            "bytes": 6046134,
+            "sha256": "7672810a46cf3508db7cd5e427876a22f31144d0ab1f4aa179261d29645c04b0"
           },
           "SHA256SUMS": {
-            "id": 844336399,
+            "id": 852202007,
             "bytes": 96,
-            "sha256": "88b38780aeb129898436e034ec3d24e7f92c45c40df4ebdd0d8ccec2087ac1e8"
+            "sha256": "a04ab7d32b5a2d3c9e98f0d8f6ebc5993c9260f04a34ce26bf016b7bc7ad4c0e"
           }
         }
       }
@@ -12683,6 +12683,197 @@
             "id": 844257406,
             "bytes": 373,
             "sha256": "a092e98332a49561e5f912f4f478370ccbdb8d7c97daf031b9a509e0af3ce5f0"
+          }
+        }
+      }
+    },
+    {
+      "id": "blackjack-phoenix-link-sticks3-0.1.10",
+      "project": "blackjack-phoenix-link",
+      "device": "sticks3",
+      "version": "0.1.10",
+      "contract": "blackjack-phoenix-link-sticks3-v1",
+      "status": "Published release",
+      "description": "Blackjack and Phoenix Link: Confucius Say on one StickS3.",
+      "qualification": "Verified public bundle and StickS3 partition layout.",
+      "source": "https://github.com/xberenguer/blackjack-phoenix-link/tree/6d2f6f69803f0e51c37edc2350a69391e2c6617a",
+      "manual": "https://github.com/xberenguer/blackjack-phoenix-link/blob/v0.1.10/INSTALL.md",
+      "files": [
+        {
+          "id": "blackjack-phoenix-link-sticks3-0.1.10-bootloader.bin",
+          "url": "firmware/blackjack-phoenix-link-sticks3-0.1.10-bootloader.bin",
+          "bytes": 15104,
+          "sha256": "1776e4dd896a69d0a5c2e79957b0e2a88aa4129b1381d6478683515a1f6af343"
+        },
+        {
+          "id": "blackjack-phoenix-link-sticks3-0.1.10-partitions.bin",
+          "url": "firmware/blackjack-phoenix-link-sticks3-0.1.10-partitions.bin",
+          "bytes": 4096,
+          "sha256": "404c63a127af7421b083b46c549ad998042c67660db0afc524576a175424292c"
+        },
+        {
+          "id": "blackjack-phoenix-link-sticks3-0.1.10-ota-factory.bin",
+          "url": "firmware/blackjack-phoenix-link-sticks3-0.1.10-ota-factory.bin",
+          "bytes": 8192,
+          "sha256": "7d2c7ac4888bfd75cd5f56e8d61f69595121183afc81556c876732fd3782c62f"
+        },
+        {
+          "id": "blackjack-phoenix-link-sticks3-0.1.10-launcher-phoenix.bin",
+          "url": "firmware/blackjack-phoenix-link-sticks3-0.1.10-launcher-phoenix.bin",
+          "bytes": 4068864,
+          "sha256": "ee9a11c6c5b1dc8c57073e467ac196b63a57a7c5790420fcb08b5b913131f86e"
+        },
+        {
+          "id": "blackjack-phoenix-link-sticks3-0.1.10-blackjack.bin",
+          "url": "firmware/blackjack-phoenix-link-sticks3-0.1.10-blackjack.bin",
+          "bytes": 2121600,
+          "sha256": "600dabef55436fc661d73dda0d942407c540284c9b820d987d9c130e1e75a09f"
+        },
+        {
+          "id": "blackjack-phoenix-link-sticks3-0.1.10-feature-music.bin",
+          "url": "firmware/blackjack-phoenix-link-sticks3-0.1.10-feature-music.bin",
+          "bytes": 1202511,
+          "sha256": "ff6fb76c36e0b08779a1fa864ac1495cf43c19cada1bb5c70f8bdef85ea5ad01"
+        },
+        {
+          "id": "blackjack-phoenix-link-sticks3-0.1.10-feature-atlas.bin",
+          "url": "firmware/blackjack-phoenix-link-sticks3-0.1.10-feature-atlas.bin",
+          "bytes": 199677,
+          "sha256": "d446eed1663db531ac8dbe927d41e32f262d0c445a323085e76b4bfd25f24d3c"
+        }
+      ],
+      "parts": [
+        {
+          "file": "blackjack-phoenix-link-sticks3-0.1.10-bootloader.bin",
+          "sourceOffset": 0,
+          "length": 15104,
+          "address": 0,
+          "kind": "bootloader"
+        },
+        {
+          "file": "blackjack-phoenix-link-sticks3-0.1.10-partitions.bin",
+          "sourceOffset": 0,
+          "length": 4096,
+          "address": 32768,
+          "kind": "partitions"
+        },
+        {
+          "file": "blackjack-phoenix-link-sticks3-0.1.10-ota-factory.bin",
+          "sourceOffset": 0,
+          "length": 8192,
+          "address": 57344,
+          "kind": "ota"
+        },
+        {
+          "file": "blackjack-phoenix-link-sticks3-0.1.10-launcher-phoenix.bin",
+          "sourceOffset": 0,
+          "length": 4068864,
+          "address": 65536,
+          "kind": "application"
+        },
+        {
+          "file": "blackjack-phoenix-link-sticks3-0.1.10-blackjack.bin",
+          "sourceOffset": 0,
+          "length": 2121600,
+          "address": 4259840,
+          "kind": "application"
+        },
+        {
+          "file": "blackjack-phoenix-link-sticks3-0.1.10-feature-music.bin",
+          "sourceOffset": 0,
+          "length": 1202511,
+          "address": 6381568,
+          "kind": "assets"
+        },
+        {
+          "file": "blackjack-phoenix-link-sticks3-0.1.10-feature-atlas.bin",
+          "sourceOffset": 0,
+          "length": 199677,
+          "address": 7585792,
+          "kind": "assets"
+        }
+      ],
+      "partitions": [
+        {
+          "type": 1,
+          "subtype": 2,
+          "offset": 36864,
+          "size": 20480,
+          "label": "nvs",
+          "flags": 0
+        },
+        {
+          "type": 1,
+          "subtype": 0,
+          "offset": 57344,
+          "size": 8192,
+          "label": "otadata",
+          "flags": 0
+        },
+        {
+          "type": 0,
+          "subtype": 0,
+          "offset": 65536,
+          "size": 4194304,
+          "label": "dual_menu",
+          "flags": 0
+        },
+        {
+          "type": 0,
+          "subtype": 16,
+          "offset": 4259840,
+          "size": 2121728,
+          "label": "blackjack",
+          "flags": 0
+        },
+        {
+          "type": 1,
+          "subtype": 66,
+          "offset": 6381568,
+          "size": 1204224,
+          "label": "featuremusic",
+          "flags": 0
+        },
+        {
+          "type": 1,
+          "subtype": 67,
+          "offset": 7585792,
+          "size": 200704,
+          "label": "featureatlas",
+          "flags": 0
+        },
+        {
+          "type": 1,
+          "subtype": 65,
+          "offset": 7798784,
+          "size": 524288,
+          "label": "rustresume",
+          "flags": 0
+        },
+        {
+          "type": 1,
+          "subtype": 64,
+          "offset": 8323072,
+          "size": 8192,
+          "label": "rustsave",
+          "flags": 0
+        }
+      ],
+      "upstream": {
+        "repository": "xberenguer/blackjack-phoenix-link",
+        "tag": "v0.1.10",
+        "commit": "6d2f6f69803f0e51c37edc2350a69391e2c6617a",
+        "releaseId": 471923552,
+        "assets": {
+          "sticks3-dual-boot-v0.1.10.zip": {
+            "id": 844336400,
+            "bytes": 6046163,
+            "sha256": "2fe8c5f55279f49663f58bc669c1872049e6dcfec2a56778a5606240e41d7dac"
+          },
+          "SHA256SUMS": {
+            "id": 844336399,
+            "bytes": 96,
+            "sha256": "88b38780aeb129898436e034ec3d24e7f92c45c40df4ebdd0d8ccec2087ac1e8"
           }
         }
       }
