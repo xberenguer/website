@@ -123,6 +123,8 @@ For a development read check only, open `tests/usb-read.html` on the same local 
 
 `Sync firmware releases` runs every 15 minutes, supports manual dispatch, and accepts the `firmware-released` repository event. GitHub may delay scheduled jobs; the page shows the actual check time. The workflow handles all configured projects independently, archives replaced contracts for recovery, and verifies the live deployment after publication. Failed promotions produce a failed workflow and visible project status.
 
+Live verification starts after Pages reports that the exact publication commit finished deploying. The workflow reuses an existing build for that commit and requests a missing build once. It retains all signed recovery artifacts; a green deployment for another commit cannot satisfy the check.
+
 The browser loads one `catalog.signed.json` envelope containing the exact catalog bytes and Ed25519 signature. It then checks firmware SHA-256 and existing board/backup/write constraints. Idle tabs refresh every five minutes or when returning to the tab; an open installer keeps its selected artifact fixed.
 
 The signing key is an encrypted GitHub Actions environment secret restricted to the website's `main` branch. It is never committed or served. Project releases carry bounded, pinned asset identities; the website independently checks their bytes and flash layout before signing. [Signing and trust model](SIGNING.md).

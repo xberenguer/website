@@ -15,6 +15,7 @@ on:
 permissions:
   contents: write
   checks: read
+  actions: read
   pages: write
 
 concurrency:
@@ -25,7 +26,8 @@ jobs:
   sync:
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    # Regression checks plus a bounded15min Pages deployment and live checks.
+    timeout-minutes: 30
     environment: flasher-release
     steps:
       - uses: actions/checkout@v4
@@ -72,12 +74,15 @@ jobs:
             git push origin HEAD:main
             echo 'changed=true' >> "$GITHUB_OUTPUT"
           fi
-      # GITHUB_TOKEN commits do not start the legacy Pages build themselves.
-      - name: Request Pages deployment
+      - name: Wait for this publication's Pages deployment
         if: steps.publish.outputs.changed == 'true'
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh api --method POST "repos/$GITHUB_REPOSITORY/pages/builds" --jq '.status'
+        run: |
+          python flasher/scripts/wait-pages.py \
+            --repository "$GITHUB_REPOSITORY" --commit "$(git rev-parse HEAD)" \
+            --timeout 900 --interval 10 --trigger-grace 20 \
+            --output "$RUNNER_TEMP/pages-deployment.json"
       - name: Verify deployed catalog, signature and firmware
         if: steps.publish.outputs.changed == 'true'
         run: python flasher/scripts/verify-live.py --url https://xn--sg8hhb.ws/flasher/ --attempts 30 --interval 10
