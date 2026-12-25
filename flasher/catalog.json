@@ -47,6 +47,12 @@
       "name": "Blackjack + Phoenix Link",
       "category": "Games",
       "url": "https://github.com/xberenguer/blackjack-phoenix-link"
+    },
+    {
+      "id": "blackjack-blood",
+      "name": "Blackjack Trainer in Blood",
+      "category": "Training",
+      "url": "https://github.com/xberenguer/blackjack-trainer-blood"
     }
   ],
   "devices": [
@@ -1429,6 +1435,275 @@
             "id": 852202007,
             "bytes": 96,
             "sha256": "a04ab7d32b5a2d3c9e98f0d8f6ebc5993c9260f04a34ce26bf016b7bc7ad4c0e"
+          }
+        }
+      }
+    },
+    {
+      "id": "blackjack-blood-sticks3-1.0.3",
+      "project": "blackjack-blood",
+      "device": "sticks3",
+      "version": "1.0.3",
+      "contract": "blackjack-sticks3-v1",
+      "status": "Preview",
+      "description": "Blood edition. Offline blackjack, Hi-Lo practice, drills and session analysis with two-button controls.",
+      "qualification": "Stable firmware release: native CI, source identity, image checksums and exact flash layout verified. The browser StickS3 installation and migration path remains a preview pending physical qualification.",
+      "source": "https://github.com/xberenguer/blackjack-trainer-blood/tree/3b74934ad5cee9f2e85a41ed48620c4b5aca0c78",
+      "manual": "https://github.com/xberenguer/blackjack-trainer-blood/blob/v1.0.3/docs/Install.md",
+      "files": [
+        {
+          "id": "blackjack-blood-sticks3-1.0.3-app.bin",
+          "url": "firmware/blackjack-blood-sticks3-1.0.3-app.bin",
+          "bytes": 3174608,
+          "sha256": "384d5350f49372dd2315b55f8b51c887d2c497e60b1191fee04f339fc8e47058"
+        },
+        {
+          "id": "blackjack-blood-sticks3-1.0.3-install.bin",
+          "url": "firmware/blackjack-blood-sticks3-1.0.3-install.bin",
+          "bytes": 3240144,
+          "sha256": "972ecbd7dd2ee586b0eebe6188c8e28cc9d427aed04e712e0fffbeeb8fcac40d"
+        }
+      ],
+      "parts": [
+        {
+          "file": "blackjack-blood-sticks3-1.0.3-install.bin",
+          "sourceOffset": 0,
+          "length": 32768,
+          "address": 0,
+          "kind": "bootloader"
+        },
+        {
+          "file": "blackjack-blood-sticks3-1.0.3-install.bin",
+          "sourceOffset": 32768,
+          "length": 4096,
+          "address": 32768,
+          "kind": "partitions"
+        },
+        {
+          "file": "blackjack-blood-sticks3-1.0.3-install.bin",
+          "sourceOffset": 57344,
+          "length": 8192,
+          "address": 57344,
+          "kind": "ota"
+        },
+        {
+          "file": "blackjack-blood-sticks3-1.0.3-app.bin",
+          "sourceOffset": 0,
+          "length": 3174608,
+          "address": 65536,
+          "kind": "application"
+        }
+      ],
+      "partitions": [
+        {
+          "type": 1,
+          "subtype": 2,
+          "offset": 36864,
+          "size": 20480,
+          "label": "nvs",
+          "flags": 0
+        },
+        {
+          "type": 1,
+          "subtype": 0,
+          "offset": 57344,
+          "size": 8192,
+          "label": "otadata",
+          "flags": 0
+        },
+        {
+          "type": 0,
+          "subtype": 16,
+          "offset": 65536,
+          "size": 6291456,
+          "label": "app0",
+          "flags": 0
+        },
+        {
+          "type": 1,
+          "subtype": 130,
+          "offset": 6356992,
+          "size": 1441792,
+          "label": "reserved",
+          "flags": 0
+        },
+        {
+          "type": 1,
+          "subtype": 65,
+          "offset": 7798784,
+          "size": 524288,
+          "label": "rustresume",
+          "flags": 0
+        },
+        {
+          "type": 1,
+          "subtype": 64,
+          "offset": 8323072,
+          "size": 8192,
+          "label": "rustsave",
+          "flags": 0
+        }
+      ],
+      "upstream": {
+        "repository": "xberenguer/blackjack-trainer-blood",
+        "tag": "v1.0.3",
+        "commit": "3b74934ad5cee9f2e85a41ed48620c4b5aca0c78",
+        "releaseId": 497141738,
+        "assets": {
+          "flasher-release.json": {
+            "id": 939663704,
+            "bytes": 4522,
+            "sha256": "8562553627c26cfb42e3d8f8e4e9f7b47123b629fe2d4cbaafb730799efb35da"
+          },
+          "blackjack-blood-sticks3-app.bin": {
+            "id": 939663666,
+            "bytes": 3174608,
+            "sha256": "384d5350f49372dd2315b55f8b51c887d2c497e60b1191fee04f339fc8e47058"
+          },
+          "blackjack-blood-sticks3-install.bin": {
+            "id": 939663655,
+            "bytes": 3240144,
+            "sha256": "972ecbd7dd2ee586b0eebe6188c8e28cc9d427aed04e712e0fffbeeb8fcac40d"
+          },
+          "blackjack-blood-waveshare175c-app.bin": {
+            "id": 939663660,
+            "bytes": 3300496,
+            "sha256": "9248339692095e961a3cd225c008ca856606751e3dffdb73db066b8f21dfa9cf"
+          },
+          "SHA256SUMS": {
+            "id": 939663664,
+            "bytes": 478,
+            "sha256": "a438c3f5d52435a14930cd0364a22bbc55fb687cccf11fb5cba6abf833230ff1"
+          },
+          "FIRMWARE-NOTICES.txt": {
+            "id": 939663661,
+            "bytes": 79229,
+            "sha256": "ec087abd7c1eb9ffabb0d38faab3810ea1bb36ad3f5d4396cad9bec564978a7e"
+          }
+        }
+      }
+    },
+    {
+      "id": "blackjack-blood-waveshare175c-1.0.3",
+      "project": "blackjack-blood",
+      "device": "waveshare175c",
+      "version": "1.0.3",
+      "contract": "blackjack-waveshare175c-v1",
+      "status": "Preview",
+      "description": "Blood edition. Offline blackjack, Hi-Lo practice, drills and session analysis with two-button controls.",
+      "qualification": "Stable firmware release: native CI, source identity, image checksums and exact flash layout verified. The browser Waveshare application-only installation remains a preview pending physical qualification. Factory data and private session regions are excluded from installer write authority.",
+      "source": "https://github.com/xberenguer/blackjack-trainer-blood/tree/3b74934ad5cee9f2e85a41ed48620c4b5aca0c78",
+      "manual": "https://github.com/xberenguer/blackjack-trainer-blood/blob/v1.0.3/docs/Waveshare.md",
+      "files": [
+        {
+          "id": "blackjack-blood-waveshare175c-1.0.3-app.bin",
+          "url": "firmware/blackjack-blood-waveshare175c-1.0.3-app.bin",
+          "bytes": 3300496,
+          "sha256": "9248339692095e961a3cd225c008ca856606751e3dffdb73db066b8f21dfa9cf"
+        }
+      ],
+      "parts": [
+        {
+          "file": "blackjack-blood-waveshare175c-1.0.3-app.bin",
+          "sourceOffset": 0,
+          "length": 3300496,
+          "address": 2097152,
+          "kind": "application"
+        }
+      ],
+      "partitions": [
+        {
+          "type": 1,
+          "subtype": 2,
+          "offset": 36864,
+          "size": 204800,
+          "label": "nvsfactory",
+          "flags": 0
+        },
+        {
+          "type": 1,
+          "subtype": 2,
+          "offset": 241664,
+          "size": 860160,
+          "label": "nvs",
+          "flags": 0
+        },
+        {
+          "type": 1,
+          "subtype": 0,
+          "offset": 1101824,
+          "size": 8192,
+          "label": "otadata",
+          "flags": 0
+        },
+        {
+          "type": 1,
+          "subtype": 1,
+          "offset": 1110016,
+          "size": 4096,
+          "label": "phy_init",
+          "flags": 0
+        },
+        {
+          "type": 1,
+          "subtype": 130,
+          "offset": 1114112,
+          "size": 983040,
+          "label": "model",
+          "flags": 0
+        },
+        {
+          "type": 0,
+          "subtype": 0,
+          "offset": 2097152,
+          "size": 6291456,
+          "label": "factory",
+          "flags": 0
+        },
+        {
+          "type": 1,
+          "subtype": 130,
+          "offset": 8388608,
+          "size": 8388608,
+          "label": "storage",
+          "flags": 0
+        }
+      ],
+      "upstream": {
+        "repository": "xberenguer/blackjack-trainer-blood",
+        "tag": "v1.0.3",
+        "commit": "3b74934ad5cee9f2e85a41ed48620c4b5aca0c78",
+        "releaseId": 497141738,
+        "assets": {
+          "flasher-release.json": {
+            "id": 939663704,
+            "bytes": 4522,
+            "sha256": "8562553627c26cfb42e3d8f8e4e9f7b47123b629fe2d4cbaafb730799efb35da"
+          },
+          "blackjack-blood-sticks3-app.bin": {
+            "id": 939663666,
+            "bytes": 3174608,
+            "sha256": "384d5350f49372dd2315b55f8b51c887d2c497e60b1191fee04f339fc8e47058"
+          },
+          "blackjack-blood-sticks3-install.bin": {
+            "id": 939663655,
+            "bytes": 3240144,
+            "sha256": "972ecbd7dd2ee586b0eebe6188c8e28cc9d427aed04e712e0fffbeeb8fcac40d"
+          },
+          "blackjack-blood-waveshare175c-app.bin": {
+            "id": 939663660,
+            "bytes": 3300496,
+            "sha256": "9248339692095e961a3cd225c008ca856606751e3dffdb73db066b8f21dfa9cf"
+          },
+          "SHA256SUMS": {
+            "id": 939663664,
+            "bytes": 478,
+            "sha256": "a438c3f5d52435a14930cd0364a22bbc55fb687cccf11fb5cba6abf833230ff1"
+          },
+          "FIRMWARE-NOTICES.txt": {
+            "id": 939663661,
+            "bytes": 79229,
+            "sha256": "ec087abd7c1eb9ffabb0d38faab3810ea1bb36ad3f5d4396cad9bec564978a7e"
           }
         }
       }
