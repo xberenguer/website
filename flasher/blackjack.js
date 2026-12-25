@@ -11,8 +11,23 @@ export const BLACKJACK_WAVESHARE_PARTITIONS = Object.freeze([{"type":1,"subtype"
 const keys = ['type','subtype','offset','size','label','flags'];
 export const sameRow = (a,b) => keys.every(k => a[k] === b[k]);
 const fail = (ok,message) => { if (!ok) throw Error(message); };
-export const isBlackjack = release => release.project === 'blackjack';
+export const BLOOD_PROJECT = 'blackjack-blood';
+export const isBlackjack = release => release.project === 'blackjack' || release.project === BLOOD_PROJECT;
 export const isBlackjackStick = release => isBlackjack(release) && release.device === 'sticks3';
+function validateDescriptor(raw, release) {
+  const blood = release.project === BLOOD_PROJECT;
+  const decoder = new TextDecoder();
+  const version = blood ? `${release.version}-blood` : release.version;
+  fail(raw[32] === 0x32 && raw[33] === 0x54 && raw[34] === 0xcd && raw[35] === 0xab
+    && decoder.decode(raw.subarray(48,80)).split('\0')[0] === version, 'Blackjack embedded version differs.');
+  if (blood) {
+    const stick = release.device === 'sticks3';
+    fail(raw[2] === (stick ? 0 : 2) && raw[3] === (stick ? 0x3f : 0x5f) && raw[23] === 1
+      && decoder.decode(raw.subarray(48,80)) === version.padEnd(32,'\0')
+      && decoder.decode(raw.subarray(80,112)) === `bj-blood-${release.device}`.padEnd(32,'\0'),
+      'Blood firmware belongs to a different device or project.');
+  }
+}
 export function blackjackWaveshareParts(app, length) {
   return [{file:app,sourceOffset:0,length,address:0x200000,kind:'application'}];
 }
@@ -25,7 +40,7 @@ export function validateBlackjack(release, device, files) {
   fail(/^\d+\.\d+\.\d+$/.test(release.version),'Invalid Blackjack stable version.');
   if (release.device === 'waveshare175c') {
     fail(device.id === 'waveshare175c' && device.flashBytes === 0x2000000 && release.contract === BLACKJACK_WAVESHARE_CONTRACT,'Unsupported Blackjack Waveshare device contract.');
-    const app = `blackjack-waveshare175c-${release.version}-app.bin`, a = release.files.find(f => f.id === app);
+    const app = `${release.project}-waveshare175c-${release.version}-app.bin`, a = release.files.find(f => f.id === app);
     fail(release.files.length === 1 && a && a.bytes > 256 && a.bytes <= BLACKJACK_WAVESHARE_MAX_APP,'Invalid Blackjack Waveshare application contract.');
     const expected = blackjackWaveshareParts(app,a.bytes);
     fail(Array.isArray(release.parts) && release.parts.length === 1 && Object.keys(release.parts[0]).length === 5 && Object.keys(expected[0]).every(k => release.parts[0][k] === expected[0][k]),'Invalid Blackjack Waveshare flash slice.');
@@ -34,13 +49,13 @@ export function validateBlackjack(release, device, files) {
       const raw = files.get(app);
       fail(raw instanceof Uint8Array && raw.length === a.bytes,'Incomplete Blackjack Waveshare application.');
       fail(raw[0] === 0xe9 && raw[12] === 9 && raw[13] === 0 && raw[3] >> 4 === 5,'Blackjack Waveshare requires an ESP32-S3 32 MiB image.');
-      fail(raw[32] === 0x32 && raw[33] === 0x54 && raw[34] === 0xcd && raw[35] === 0xab && new TextDecoder().decode(raw.subarray(48,80)).split('\0')[0] === release.version,'Blackjack embedded version differs.');
+      validateDescriptor(raw, release);
     }
     return;
   }
   fail(device.id === 'sticks3' && device.flashBytes === 0x800000 && release.contract === BLACKJACK_CONTRACT,'Unsupported Blackjack device contract.');
   fail(/^\d+\.\d+\.\d+$/.test(release.version),'Invalid Blackjack stable version.');
-  const app = `blackjack-sticks3-${release.version}-app.bin`, install = `blackjack-sticks3-${release.version}-install.bin`;
+  const app = `${release.project}-sticks3-${release.version}-app.bin`, install = `${release.project}-sticks3-${release.version}-install.bin`;
   const a = release.files.find(f => f.id === app), b = release.files.find(f => f.id === install);
   fail(release.files.length === 2 && a && b && a.bytes > 256 && a.bytes <= 0x600000 && b.bytes === 0x10000+a.bytes,'Invalid Blackjack two-file contract.');
   const expected = blackjackParts(app,install,a.bytes);
@@ -51,7 +66,7 @@ export function validateBlackjack(release, device, files) {
     fail(raw instanceof Uint8Array && merged instanceof Uint8Array && raw.length === a.bytes && merged.length === b.bytes,'Incomplete Blackjack files.');
     fail(raw.every((v,i) => v === merged[0x10000+i]),'Blackjack app/install payloads differ.');
     fail(merged.subarray(0x9000,0xe000).every(v => v === 255),'Blackjack install contains NVS data.');
-    fail(raw[32] === 0x32 && raw[33] === 0x54 && raw[34] === 0xcd && raw[35] === 0xab && new TextDecoder().decode(raw.subarray(48,80)).split('\0')[0] === release.version,'Blackjack embedded version differs.');
+    validateDescriptor(raw, release);
   }
 }
 export function blackjackInitializations(release, rows) {

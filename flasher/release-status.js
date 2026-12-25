@@ -1,6 +1,6 @@
 // Release metadata is advisory. Only the signed catalog authorizes firmware.
-import { validateBlackjack } from './blackjack.js';
-import { requireThat, permittedRange, roundUp, voxelFlightAppRange } from './core.js?v=20261202.6';
+import { validateBlackjack } from './blackjack.js?v=20261225.1';
+import { requireThat, permittedRange, roundUp, voxelFlightAppRange } from './core.js?v=20261225.1';
 import { validateDualStick } from './dual-stick.js?v=20261202.6';
 import { validateWanted } from './wanted.js';
 

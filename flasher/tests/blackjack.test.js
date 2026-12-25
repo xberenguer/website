@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
+import {checkBlood} from './fixtures/blackjack-blood.js';
 import {BLACKJACK_PARTITIONS as rows,blackjackParts,BLACKJACK_CONTRACT} from '../blackjack.js';
 import {validateCatalog} from '../release-status.js';
 import {md5Hex,sha256,roundUp,validateParts,prepare,encodeBackup,decodeBackup,installTransaction,restoreTransaction,permittedRange} from '../core.js';
@@ -25,6 +26,12 @@ class Loader {
  async flashMd5sum(a,n){return md5Hex(this.memory.subarray(a,a+n));}
  async writeFlash(o){assert.equal(o.eraseAll,false);assert.equal(o.flashSize,'keep');this.writes.push(o.fileArray.map(r=>r.address));for(const r of o.fileArray){this.memory.set(r.data,r.address);if(this.fail){this.fail=false;throw Error('interrupted');}}}
 }
+test('Blood StickS3 uses separate images and preserves the stock layout and recovery',async()=>{
+ const {row,files:data}=await checkBlood(new Loader(),catalog,release,files,d,identity);
+ const other=new Loader(base.releases.find(r=>r.device==='sticks3').partitions);
+ const plan=await prepare(other,row,d,identity,data);
+ assert.deepEqual(plan.ranges.map(r=>r.address),[0,0x8000,0xe000,0x10000,0x770000,0x7f0000]);
+});
 test('Blackjack exact signed profile rejects changed maps, slices, files and versions',()=>{
  validateCatalog(catalog);assert.equal(validateParts(release,d,files).length,4);assert.equal(permittedRange(d,0x7f0000,0x2000),false);
  for(const fn of [r=>r.contract='other',r=>r.parts[0].length--,r=>r.partitions[5].size*=2,r=>r.files.pop(),r=>r.project='phoenix']){const r=structuredClone(release);fn(r);assert.throws(()=>validateParts(r,d,files));}

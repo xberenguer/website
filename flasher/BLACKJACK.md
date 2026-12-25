@@ -93,3 +93,11 @@ python3 flasher/scripts/check-blackjack.py --release-dir /path/to/public-package
 This verifies the local manifest's supplied identity and actual binary/browser contracts. The scheduled GitHub workflow separately verifies the real tag, successful `native` check and release asset identities.
 
 An optional actual-Chrome UI test is `node flasher/tests/blackjack-browser.cjs` with Playwright available and, if needed, `BROWSER_EXECUTABLE` pointing to Chrome. It serves a synthetic release signed with an ephemeral test key and cancels a fake port chooser. It checks the deep link, preview label, board filtering and confirmation gates; it performs no USB operation and is not installer hardware qualification. `BROWSER_TEST_OUTPUT` optionally saves its synthetic fixture screenshot outside the published site.
+
+## Blackjack Trainer in Blood
+
+[Blackjack Trainer in Blood](https://github.com/xberenguer/blackjack-trainer-blood) uses the independent project ID `blackjack-blood`. Its [installer link](https://xn--sg8hhb.ws/flasher/?project=blackjack-blood) selects that edition, keeping the original entry available. Both boards retain the flash layouts and write limits described above. The round installer accepts the supported factory layout only.
+
+The release adapter requires successful GitHub Actions checks named `native` and `firmware` on the tagged commit. A single stable release must contain both board applications, a StickS3 first-install image with the exact verified v0.12.24 prefix, the manifest, checksums and bundled firmware notices. Application descriptors must identify the selected board and carry the numeric release version followed by `-blood`. Missing or mixed boards block the entire update. The signed catalog and retained recovery entries keep each edition distinct.
+
+The website workflow checks for new releases on its regular schedule. To check only this project, run **Sync firmware releases** with the project field set to `blackjack-blood`. A completed release sync verifies software, catalog signatures and deployed files. Physical browser installation remains in preview.

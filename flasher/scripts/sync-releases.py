@@ -45,6 +45,7 @@ Invalid = P.Invalid
 need = P.need
 sha = P.sha
 REPOSITORIES = {'seeder': 'xberenguer/Seeder-Fork', 'phoenix': P.REPO,
+                BJ.BLOOD_PROJECT['id']: BJ.BLOOD_REPO,
                 'stopwatch': 'xberenguer/stopwatch', 'blackjack':'xberenguer/blackjack-trainer',
                 'scenic-flight': 'xberenguer/scenic-flight',
                 'wanted-dead-or-a-wild': 'xberenguer/wanted-dead-or-a-wild',
@@ -319,6 +320,8 @@ def scenic_releases(config, meta, commit, provider):
 
 
 def adapter_releases(config, meta, commit, provider, old):
+    if config['project'] == BJ.BLOOD_PROJECT['id']:
+        need(config['adapter'] == 'blackjack', 'Blood requires its approved adapter')
     if config['adapter'] == 'scenic-flight': return scenic_releases(config,meta,commit,provider)
     if config['adapter'] == 'wanted': return W.releases(SimpleNamespace(**globals()),config,meta,commit,provider)
     if config['adapter'] == 'dual-stick': return D.releases(SimpleNamespace(**globals()),config,meta,commit,provider)
@@ -355,6 +358,20 @@ def adapter_releases(config, meta, commit, provider, old):
 
 def apply_entries(catalog, entries):
     result=copy.deepcopy(catalog)
+    blood = [r for r in entries if r['project'] == BJ.BLOOD_PROJECT['id']]
+    if blood:
+        need(len(entries)==2 and [r['device'] for r in blood]==['sticks3','waveshare175c']
+             and [r['contract'] for r in blood]==[BJ.CONTRACT,BJ.WAVESHARE_CONTRACT]
+             and blood[0]['version']==blood[1]['version']
+             and blood[0]['upstream']==blood[1]['upstream'],
+             'Both Blood images must belong to one verified release')
+        if not any(r['project']==BJ.BLOOD_PROJECT['id'] for r in result['releases']):
+            need(not any(p['id']==BJ.BLOOD_PROJECT['id'] for p in result['projects'])
+                 and not any(r['project']==BJ.BLOOD_PROJECT['id'] for r in result.get('recoveryReleases', [])),
+                 'Partial Blood project bootstrap')
+            result['projects'].append(copy.deepcopy(BJ.BLOOD_PROJECT))
+            result['releases'].extend(copy.deepcopy(blood))
+            return result
     for new in entries:
         slots=[(i,r) for i,r in enumerate(result['releases']) if r['project'] == new['project'] and r['device'] == new['device']]
         if not slots and new['project'] == D.PROJECT['id']:
@@ -506,7 +523,7 @@ def sync(root, config, provider, node, target=None):
             commit=source_commit(provider,repo,tag)
             successful_checks(provider,repo,commit,c.get('requiredChecks',[]))
             old={r['device']:r for r in updated['releases'] if r['project'] == project}
-            need(set(old) == set(c['devices']) or (project in {'blackjack', 'scenic-flight', 'wanted-dead-or-a-wild', D.PROJECT['id']} and set(old).issubset(c['devices'])),'Configured devices differ from catalog')
+            need(set(old) == set(c['devices']) or (project == BJ.BLOOD_PROJECT['id'] and not old) or (project in {'blackjack', 'scenic-flight', 'wanted-dead-or-a-wild', D.PROJECT['id']} and set(old).issubset(c['devices'])),'Configured devices differ from catalog')
             entries,data=adapter_releases(c,meta,commit,provider,old)
             proposed=apply_entries(updated,entries)
             validate_files(root,proposed,{**blobs,**data},node)

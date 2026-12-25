@@ -7,6 +7,8 @@ const captures = new Map([
   ['seeder-sticks3', ['Seeder', 'Dice Seed and Coin Seed menu']],
   ['seeder-waveshare175c', ['Seeder', 'public twelve-word test example generated from fifty dice rolls of 1']],
   ['blackjack-sticks3', ['Blackjack Trainer', 'two-card hand with a $5 bet and $995 bankroll']],
+  ['blackjack-blood-sticks3', ['Blackjack Trainer in Blood', 'two of hearts and queen of diamonds on red felt']],
+  ['blackjack-blood-waveshare175c', ['Blackjack Trainer in Blood', 'two of hearts and queen of diamonds on red felt']],
   ['blackjack-phoenix-link-sticks3', ['Blackjack + Phoenix Link', 'the two-game selector with Blackjack and Confucius Say']],
   ['blackjack-waveshare175c', ['Blackjack Trainer', 'two-card hand with a $5 bet and $995 bankroll']],
   ['phoenix-sticks3', ['Phoenix Link', 'Confucius Say reels and credit meter']],
@@ -33,7 +35,8 @@ export function renderProjectPreview(device, release) {
   const key = release ? `${release.project}-${device.id}` : '';
   const metadata = captures.get(key);
   const layout = displayLayouts.get(device.id);
-  const capture = `images/previews/${key}.webp${revision}`;
+  const blood = release?.project === 'blackjack-blood';
+  const capture = `images/previews/${key}.${blood ? 'png' : 'webp'}${revision}`;
   const previewId = ++nextPreviewId;
   const viewBox = device.viewBox.trim().split(/\s+/).map(Number);
   const [x, y, width, height] = viewBox;
@@ -73,12 +76,14 @@ export function renderProjectPreview(device, release) {
       'clip-path': `url(#${apertureId})`
     });
     // Slight overscan hides the gallery matte's pixel fringe at the aperture.
+    // Blood's original 530 px gallery tile has a 32 px matte on each side.
+    const margin = blood ? 32 : 0;
     const image=svgNode('image', {
       href: capture,
-      x: -.55,
-      y: -.55,
-      width: 467.1,
-      height: 467.1,
+      x: -.55 - margin,
+      y: -.55 - margin,
+      width: 467.1 + 2 * margin,
+      height: 467.1 + 2 * margin,
       class: 'project-preview-amoled'
     });
     // A mild lens reflection belongs to the active glass, never the steel rim.
@@ -96,12 +101,26 @@ export function renderProjectPreview(device, release) {
     // The Stick front is ray-traced and registered to the original body photo.
     // The asset already includes the physical blue button from that photograph.
     const render = svgNode('image', {
-      href: `images/previews/${key}-render.webp${revision}`,
+      href: `images/previews/${blood ? 'blackjack-sticks3' : key}-render.webp${revision}`,
       x, y, width, height,
       class: 'project-preview-stick-render',
       'clip-path': `url(#${photoClipId})`
     });
     preview.append(render);
+    if (blood) {
+      // Reuse the registered Stick body and project the 480 × 270 Blood
+      // screen from the centre of its gallery tile into the LCD aperture.
+      const id = `project-preview-lcd-${previewId}`;
+      const aperture = svgNode('clipPath', { id });
+      aperture.append(svgNode('path', { d:'M214 114 Q216 110 222 111 L551 181 Q558 183 556 190 L491 374 Q489 380 483 378 L149 303 Q144 302 146 296 Z' }));
+      defs.append(aperture);
+      const display = svgNode('g', { transform:`translate(${x} ${y})`, 'clip-path':`url(#${id})` });
+      display.append(svgNode('image', {
+        href: capture, x:-25, y:-130, width:530, height:530,
+        transform:'matrix(.715 .149 -.254 .708 214.5 111)'
+      }), svgNode('rect', { x:140, y:104, width:425, height:282, fill:'#545665', opacity:.18 }));
+      preview.append(display);
+    }
   }
 
   return preview;

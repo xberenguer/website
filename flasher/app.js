@@ -1,10 +1,11 @@
 import { ActivityPanel } from './activity.js?v=20261202.4';
 import { renderPhoenixNotes } from './phoenix-notes.js';
-import { loadSignedCatalog, RELEASE_KEY_FINGERPRINT } from './signing.js?v=20261202.6';
-import { fetchReleaseStatus, describeReleaseStatus, pinRelease } from './release-status.js?v=20261202.6';
-import { fetchFiles, inspectInstallation, prepare, encodeBackup, decodeBackup, installTransaction, restoreTransaction, requireThat } from './core.js?v=20261202.6';
-import { DeviceConnection } from './serial.js?v=20261202.6';
-import { hasProjectPreview, showProjectPreview } from './project-preview.js?v=20261202.4';
+import { loadSignedCatalog, RELEASE_KEY_FINGERPRINT } from './signing.js?v=20261225.1';
+import { fetchReleaseStatus, describeReleaseStatus, pinRelease } from './release-status.js?v=20261225.1';
+import { fetchFiles, inspectInstallation, prepare, encodeBackup, decodeBackup, installTransaction, restoreTransaction, requireThat } from './core.js?v=20261225.1';
+import { DeviceConnection } from './serial.js?v=20261225.1';
+import { hasProjectPreview, showProjectPreview } from './project-preview.js?v=20261225.1';
+import { BLOOD_PROJECT } from './blackjack.js?v=20261225.1';
 import { manualProjects, projectRepository } from './project-directory.js?v=20261129.11';
 
 const $ = id => document.getElementById(id);
@@ -13,6 +14,8 @@ let catalog, releaseStatus, selectedDevice, device, release, connection, identit
 let busy = false, mutating = false, saved = false, closingUSB;
 const verifiedPorts = new Map();
 const previewProjects = new Map();
+const parameters = new URL(location.href).searchParams;
+const bloodLink = parameters.get('project') === BLOOD_PROJECT;
 const projectHomeLinks = new Map([
   ['Video Poker','https://github.com/xberenguer/videopoker'],
   ['Dino','https://github.com/xberenguer/seedsigner-dino']
@@ -98,15 +101,25 @@ function renderDevices() {
     return b;
   }));
 }
+function pendingBlood() {
+  // The installer can go live before its first signed catalog update.
+  const pending=el('p','A signed build of Blackjack Trainer in Blood is not available for this selection yet. ','muted');
+  pending.append(link('View the project on GitHub','https://github.com/xberenguer/blackjack-trainer-blood'));
+  return pending;
+}
 function renderProjects() {
   if(!selectedDevice){
     $('selection-label').textContent='';
     $('release-check-status').hidden=true;
-    $('projects').replaceChildren(el('p','Select a device above to see its builds.','muted'));
+    const waiting=bloodLink&&!catalog.releases.some(r=>r.project===BLOOD_PROJECT);
+    $('projects').replaceChildren(waiting?pendingBlood():el('p','Select a device above to see its builds.','muted'));
     return;
   }
   $('selection-label').textContent=selectedDevice.name;
-  const cards=catalog.releases.filter(r=>r.device === selectedDevice.id).map(r=>{
+  const releases=catalog.releases.filter(r=>r.device === selectedDevice.id);
+  // Keep the linked port first so it cannot be confused with the original.
+  if(bloodLink)releases.sort((a,b)=>Number(b.project===BLOOD_PROJECT)-Number(a.project===BLOOD_PROJECT));
+  const cards=releases.map(r=>{
     const p=catalog.projects.find(p=>p.id===r.project); const card=el('article',undefined,'project');
     card.dataset.project=r.project;
     card.append(el('h3',p.name),el('p',r.description),el('p',r.version,'version'));
@@ -154,6 +167,7 @@ function renderProjects() {
     project.append(bottom);
     cards.push(project);
   }
+  if(bloodLink&&!releases.some(r=>r.project===BLOOD_PROJECT))cards.unshift(pendingBlood());
   if(!cards.length)cards.push(el('p','No browser installs are available for this device yet.','muted'));
   $('projects').replaceChildren(...cards);
   refreshProjectStatus();
@@ -449,7 +463,6 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden)refreshCat
 try{[catalog,releaseStatus]=await Promise.all([loadSignedCatalog(),fetchReleaseStatus()]); $('signature-status').textContent='Release catalog signature verified · Ed25519'; $('signature-fingerprint').textContent=RELEASE_KEY_FINGERPRINT; renderPhoenixNotes(catalog); renderDevices();
   $('other-projects').replaceChildren(...catalog.otherProjects.map(p=>{const a=link('',projectHomeLinks.get(p.name)||p.url);a.append(el('strong',p.name),el('span','↗'),el('small',p.detail));return a;}));
   $('unsupported').hidden=supportsUSB;
-  const parameters=new URL(location.href).searchParams;
   const project=parameters.get('project');
   const board=parameters.get('device');
   const matches=catalog.releases.filter(r=>r.project===project&&(!board||r.device===board));
@@ -464,6 +477,8 @@ try{[catalog,releaseStatus]=await Promise.all([loadSignedCatalog(),fetchReleaseS
     openInstaller(initial);
   }else if(matches.length>1){
     $('projects').replaceChildren(el('p',`Choose a device above for ${catalog.projects.find(p=>p.id===project).name}.`,'muted'));
+  }else if(bloodLink&&(!board||selectedDevice)){
+    if(!selectedDevice)renderProjects();
   }else if(project||board&&!selectedDevice){
     $('catalog-error').hidden=false;
     $('catalog-error').textContent='That device and project combination is unavailable. Choose a supported device above.';

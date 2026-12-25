@@ -75,3 +75,7 @@ When changing a browser flash contract, bump the client revision in `index.html`
 `app.js`, `signing.js`, `release-status.js` and `serial.js` together. Those imports
 share the same versioned `core.js` instance. This prevents a returning browser
 from mixing a fresh catalog with an older cached validator or installer.
+
+## Publish Blackjack Trainer in Blood
+
+Follow the [two-device publishing steps](https://github.com/xberenguer/blackjack-trainer-blood/blob/main/docs/Releasing.md). The scheduled sync imports both boards together. To request an immediate check, use **Sync firmware releases** with project `blackjack-blood`. The [Blood contract](BLACKJACK.md#blackjack-trainer-in-blood) keeps this catalog entry separate from the original game and dual-boot releases.

@@ -1,5 +1,5 @@
 import { observe, hexAddress } from './events.js';
-import { validateBlackjack, isBlackjack, isBlackjackStick, blackjackInitializations, recoveryAuthority } from './blackjack.js';
+import { BLOOD_PROJECT, validateBlackjack, isBlackjack, isBlackjackStick, blackjackInitializations, recoveryAuthority } from './blackjack.js?v=20261225.1';
 import { readFlashFramed } from './flash-read.js';
 import { md5 } from './vendor/noble/legacy.js';
 import { bytesToHex } from './vendor/noble/utils.js';
@@ -246,6 +246,7 @@ export async function inspectInstallation(loader, release, device, catalog, list
       if(name.every(b=>b>=32&&b<=126)){
         const projectName=decoder.decode(name);
         if(['stardust-sticks3','stardust-waveshare175c'].includes(projectName))currentProject='blackjack';
+        else if(projectName===`bj-blood-${device.id}`)currentProject=BLOOD_PROJECT;
         else if(projectName==='stopwatch-firmware')currentProject='stopwatch';
         else if(projectName==='scenic-flight-waveshare')currentProject='scenic-flight';
         else if(projectName==='wanted-waveshare')currentProject=WANTED_PROJECT;

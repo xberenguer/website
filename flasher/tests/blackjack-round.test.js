@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
+import {checkBlood} from './fixtures/blackjack-blood.js';
 import {BLACKJACK_WAVESHARE_CONTRACT,BLACKJACK_WAVESHARE_PARTITIONS as rows,BLACKJACK_WAVESHARE_MAX_APP,blackjackWaveshareParts,blackjackInitializations,recoveryAuthority} from '../blackjack.js';
 import {validateCatalog} from '../release-status.js';
 import {md5Hex,sha256,validateParts,prepare,encodeBackup,decodeBackup,installTransaction,restoreTransaction} from '../core.js';
@@ -27,6 +28,13 @@ class Loader {
  async flashMd5sum(a,n){return md5Hex(this.memory.subarray(a,a+n));}
  async writeFlash(o){assert.equal(o.eraseAll,false);assert.equal(o.flashSize,'keep');this.writes.push(o.fileArray.map(r=>r.address));for(const r of o.fileArray)this.memory.set(r.data,r.address);}
 }
+test('Blood Waveshare uses its own factory image and refuses other layouts',async()=>{
+ const {row,files:data}=await checkBlood(new Loader(),catalog,release,files,device,identity);
+ const different=structuredClone(rows);different[5].size-=4096;
+ const loader=new Loader(different);
+ await assert.rejects(prepare(loader,row,device,identity,data),/Factory partition map differs/);
+ assert.deepEqual(loader.writes,[]);
+});
 test('round Blackjack is a separate one-file factory contract without journal authority',()=>{
  validateCatalog(catalog);assert.equal(validateParts(release,device,files).length,1);
  assert.deepEqual(blackjackInitializations(release,[]),[]);

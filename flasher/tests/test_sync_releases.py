@@ -93,6 +93,35 @@ def dual_stick_assets(ver, alter=None):
     return {zipname:archive,'SHA256SUMS':(S.sha(archive)+'  '+zipname+'\n').encode()}
 
 
+def blood_fixture(ver):
+    """Synthetic descriptors with the original blank, published StickS3 layout."""
+    source=ROOT/'firmware/blackjack-sticks3-0.12.24-install.bin'
+    prefix=source.read_bytes()[:0x10000]
+    assert S.sha(prefix)==S.BJ.BLOOD_PREFIX_SHA
+    assets={'FIRMWARE-NOTICES.txt':b'Test notices'}
+    rows=[]
+    for device in ('sticks3','waveshare175c'):
+        stick=device=='sticks3'
+        app=bytearray(dual_stick_app(ver+'-blood',('bj-blood-'+device).encode()))
+        app[2:4]=bytes.fromhex('003f' if stick else '025f')
+        repair_image(app,0)
+        name='blackjack-blood-'+device+'-app.bin'
+        assets[name]=bytes(app)
+        names=[name]
+        if stick:
+            names.append('blackjack-blood-sticks3-install.bin')
+            assets[names[1]]=prefix+app
+        fs=[dict(id=f,url=f,bytes=len(assets[f]),sha256=S.sha(assets[f])) for f in names]
+        rows.append(dict(device=device,version=ver,files=fs,
+            contract=S.BJ.CONTRACT if stick else S.BJ.WAVESHARE_CONTRACT,
+            parts=S.BJ.parts(*names,len(app)) if stick else S.BJ.waveshare_parts(name,len(app)),
+            partitions=S.BJ.PARTITIONS if stick else S.BJ.WAVESHARE_PARTITIONS))
+    assets['flasher-release.json']=S.encoded(dict(schemaVersion=1,project='blackjack-blood',
+        repository=S.BJ.BLOOD_REPO,tag='v'+ver,commit=COMMIT,releases=rows))
+    assets['SHA256SUMS']=''.join(S.sha(b)+'  '+n+'\n' for n,b in assets.items()).encode()
+    return assets
+
+
 class Provider:
     def __init__(self,catalog,config):
         self.meta={};self.data={};self.calls=[];self.mutate=None
@@ -129,6 +158,11 @@ class Provider:
                 repair_image(app, 0)
                 b = bytes(app)
                 assets = {S.SCENIC_APP: b, 'SHA256SUMS': (S.sha(b) + '  ' + S.SCENIC_APP + '\n').encode()}
+            elif project=='blackjack-blood':
+                major,minor,patch_num=S.version(old[0]['version'] if old else '1.0.2')[:3]
+                ver=f'{major}.{minor}.{patch_num+1}'
+                tag='v'+ver
+                assets=blood_fixture(ver)
             elif project=='blackjack':
                 ver='0.11.3'
                 if old:
@@ -287,7 +321,7 @@ class SyncTests(unittest.TestCase):
         self.assertTrue(all(s['state']=='current' for s in status['projects']))
         for old in self.catalog['releases']:
             self.assertIn(old,c['recoveryReleases'])
-        self.assertEqual(len(c['releases']),len(self.catalog['releases']) + len({'blackjack', 'scenic-flight', 'wanted-dead-or-a-wild', S.D.PROJECT['id']} - {r['project'] for r in self.catalog['releases']}))
+        self.assertEqual(len(c['releases']),len(self.catalog['releases']) + (2 if not any(r['project']=='blackjack-blood' for r in self.catalog['releases']) else 0) + len({'blackjack', 'scenic-flight', 'wanted-dead-or-a-wild', S.D.PROJECT['id']} - {r['project'] for r in self.catalog['releases']}))
         self.assertGreaterEqual(len(blobs),5)
         S.validate_files(ROOT,c,blobs,NODE)
 
