@@ -1,12 +1,12 @@
 # Browser firmware installer
 
-**Waveshare browser installation is verified; StickS3 remains in preview.** Firmware and browser-path qualification are recorded separately for each build.
+**Waveshare browser installation is verified; StickS3 remains in preview.** Firmware and browser-path qualification are recorded separately for each build. Both [Blackjack Trainer in Blood](BLACKJACK.md#blackjack-trainer-in-blood) installers are in preview.
 
 Live at **[🌠🌌.ws/flasher](https://xn--sg8hhb.ws/flasher/)**. Static files on the existing GitHub Pages site. No backend, accounts, analytics or runtime CDN dependency. The website home page links here directly below Game Builder.
 
 ## Releases
 
-The installer follows published GitHub releases for each configured project and device. Seeder, Phoenix Link, Stopwatch, Blackjack and Scenic Flight require stable releases. Wanted explicitly follows its published development channel and includes the complete asset package. Drafts and untagged commits are excluded. Exact versions, source releases, validation status and last synchronization time appear on each project card; `catalog.json` is the authoritative list of offered artifacts.
+The installer follows published GitHub releases for each configured project and device. Seeder, Phoenix Link, Stopwatch, both Blackjack editions and Scenic Flight require stable releases. Wanted explicitly follows its published development channel and includes the complete asset package. Drafts and untagged commits are excluded. Exact versions, source releases, validation status and last synchronization time appear on each project card; `catalog.json` is the authoritative list of offered artifacts.
 
 | Project | Device | Release source |
 |---|---|---|
@@ -14,6 +14,7 @@ The installer follows published GitHub releases for each configured project and 
 | Phoenix Link / Confucius Say | StickS3 / K150 | [Phoenix releases](https://github.com/xberenguer/phoenix-link-confucius-say/releases) |
 | Stopwatch | Waveshare AMOLED 1.75C | [Stopwatch releases](https://github.com/xberenguer/stopwatch/releases) |
 | Blackjack Trainer | StickS3 / K150 and Waveshare AMOLED 1.75C | [Blackjack releases](https://github.com/xberenguer/blackjack-trainer/releases) |
+| [Blackjack Trainer in Blood](https://xn--sg8hhb.ws/flasher/?project=blackjack-blood) | StickS3 and Waveshare AMOLED 1.75C with factory map | [Blood releases](https://github.com/xberenguer/blackjack-trainer-blood/releases) |
 
 | Scenic Flight | Waveshare AMOLED 1.75C | [Scenic Flight releases](https://github.com/xberenguer/scenic-flight/releases) |
 | Wanted Dead or a Wild | Waveshare AMOLED 1.75C | [Wanted releases](https://github.com/xberenguer/wanted-dead-or-a-wild/releases) |
@@ -58,7 +59,7 @@ node flasher/tests/activity-browser.cjs
 - ESPLoader and Transport from vendored **esptool-js 0.7.1**; no whole-chip erase, no header rewriting, compressed stub writes only.
 - The ROM security check rejects secure-boot, secure-download and encrypted devices. Require ESP32-S3 image ID 9, expected flash capacity and a valid device identity.
 - Read and verify the 4KB partition sector. Normal updates validate its records, bounds, overlap, labels and checksum. The supported Waveshare repair path can replace a custom, erased or interrupted table after independently verifying its retained board bootloader.
-- Waveshare: compatible factory layouts receive an app-only update at `0x200000`. Seeder, Stopwatch and Blackjack automatically restore the exact factory partition sector and startup selector when another layout is installed. Wanted installs its checked game layout and assets. Each replacement requires a recognized retained board bootloader and verifies the application/assets before committing partition and startup metadata. Factory board data and the bootloader are retained. Signed Voxel Flight app-only installations retain their exact alternate layout.
+- Waveshare: compatible factory layouts receive an app-only update at `0x200000`. Blackjack Trainer in Blood stops on a different layout. Seeder, Stopwatch and Blackjack automatically restore the exact factory partition sector and startup selector when another layout is installed. Wanted installs its checked game layout and assets. Each replacement requires a recognized retained board bootloader and verifies the application/assets before committing partition and startup metadata. Factory board data and the bootloader are retained. Signed Voxel Flight app-only installations retain their exact alternate layout.
 - StickS3: validate the current table before preparation. Split the verified merged file into boot `[0,0x8000)`, table `[0x8000,0x9000)`, OTA `[0xe000,0x10000)` and app `[0x10000,end)` slices. Preserve the release's exact OTA bytes. Skip NVS `[0x9000,0xe000)`. Phoenix additionally installs its asset file at `0x670000`. A different map is explicitly described as project replacement.
 - Skip ranges already matching the selected image. The default path records device-side digests and reads only a final partial sector to preserve its unused tail. It does not capture a full recovery backup. Advanced backup captures and verifies every affected 4KB sector instead. Configure the stub's flash geometry in RAM, read each 64KB range as 128-byte framed packets with cumulative acknowledgments, consume and verify the trailing digest, then verify the full range against the device MD5.
 - Backup and restore are optional under Advanced for every supported installation. A captured backup can be saved as a SHA-256/MD5-checked `.bflash` file. File System Access confirms a completed save; download fallback requests a local download.
