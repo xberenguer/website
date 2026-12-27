@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <title>Blood to Xtensa on ESP32-S3 · A compiler walkthrough</title>
+    <meta name="description" content="Trace a GPIO read through a specialized Blood compiler to three Xtensa instructions, then verify the 11,424-byte direct-boot image against the published listing.">
+    <link rel="canonical" href="https://xn--sg8hhb.ws/projects/blood-xtensa/">
+    <meta property="og:title" content="Blood to Xtensa on ESP32-S3 · A compiler walkthrough">
+    <meta property="og:description" content="Trace a GPIO read through a specialized Blood compiler to three Xtensa instructions, then verify the 11,424-byte direct-boot image against the published listing.">
+    <meta property="og:type" content="article">
+    <meta property="og:url" content="https://xn--sg8hhb.ws/projects/blood-xtensa/">
+    <meta property="og:site_name" content="xberenguer">
+    <meta name="twitter:card" content="summary">
+    <meta name="theme-color" content="#141619">
+    <link rel="icon" type="image/svg+xml" href="/logos/01.svg">
+    <link rel="stylesheet" href="/projects/projects.css">
+    <script type="application/ld+json">{
+  "@context": "https://schema.org",
+  "url": "https://xn--sg8hhb.ws/projects/blood-xtensa/",
+  "name": "Blood to Xtensa on ESP32-S3 · A compiler walkthrough",
+  "description": "Trace a GPIO read through a specialized Blood compiler to three Xtensa instructions, then verify the 11,424-byte direct-boot image against the published listing.",
+  "author": {
+    "@type": "Person",
+    "name": "xberenguer",
+    "url": "https://github.com/xberenguer"
+  },
+  "@type": "TechArticle",
+  "headline": "How Blood reads two ESP32-S3 buttons in eight bytes",
+  "citation": [
+    "https://github.com/xberenguer/stopwatch-blood/tree/main/native",
+    "https://github.com/xberenguer/stopwatch-blood/blob/main/docs/firmware/03-stopwatch.md",
+    "https://github.com/xberenguer/stopwatch-blood/tree/main/trace"
+  ]
+}</script>
+</head>
+<body>
+<header>
+  <a class="wordmark" href="/"><img src="/logos/01.svg" width="38" height="19" alt="">xberenguer</a>
+  <nav aria-label="Main"><a href="/projects/">Projects</a><a href="https://github.com/xberenguer">GitHub ↗</a></nav>
+</header>
+<main class="body">
+<article>
+<div class="intro">
+  <a class="kicker" href="/projects/">← Projects / Compiler design</a>
+  <h1>How Blood reads two ESP32-S3 buttons in eight bytes</h1>
+  <p>The stopwatch compiler turns one register read into three Xtensa instructions. Those eight bytes fetch the state of both pins. The rest of the function separates the two signals.</p>
+</div>
+<h2 id="source">Start with the source</h2>
+<p>In the <a href="https://github.com/xberenguer/stopwatch-blood/blob/main/source/firmware/io/src/io.blood#L11-L17">button routine</a>, the address selects the GPIO input register. GPIO3 is active high and GPIO0 is active low. Reading the entire register once lets the program sample both buttons together.</p>
+<pre><code>let gpio = Reg.read(0x6000403c)</code></pre>
+<h2 id="instructions">Read the eight bytes</h2>
+<p>Open <a href="https://github.com/xberenguer/stopwatch-blood/blob/main/docs/firmware/03-stopwatch.md">Buttons and clock</a>, expand <strong>buttons</strong> and find file offset <code>11D7</code>. Offsets are hexadecimal positions in this exact firmware image. They can change after a rebuild with different source or compiler settings.</p>
+<table><thead><tr><th scope="col">Offset</th><th scope="col">Bytes</th><th scope="col">Instruction</th></tr></thead>
+<tbody>
+<tr><td><code>11D7</code></td><td><code>21 85 FC</code></td><td><code>l32r</code></td></tr>
+<tr><td><code>11DA</code></td><td><code>C0 20 00</code></td><td><code>memw</code></td></tr>
+<tr><td><code>11DD</code></td><td><code>28 F2</code></td><td><code>l32i.n</code></td></tr>
+</tbody></table>
+<ol>
+<li><strong>Load a shared address.</strong> At <a href="https://github.com/xberenguer/stopwatch-blood/blob/main/docs/firmware/01-data.md">offset 03EC</a>, four bytes store <code>0x60004000</code>. The first instruction loads that base address into register <code>a2</code>.</li>
+<li><strong>Order memory operations.</strong> The compiler puts a memory barrier before the peripheral read.</li>
+<li><strong>Read the pins.</strong> The short load adds 60 bytes, or <code>0x3C</code>, to the base. The resulting address is the one in the Blood source.</li>
+</ol>
+<p>The eight-byte count excludes the shared constant, function entry, button decoding and return. The full function uses 33 instruction bytes and three alignment bytes. See the <a href="https://github.com/xberenguer/stopwatch-blood/blob/main/docs/firmware/06-hex.md">raw bytes</a> for a second view.</p>
+<h2 id="compiler">Can I compile a different Blood program?</h2>
+<p>This <a href="https://github.com/xberenguer/stopwatch-blood/tree/main/native">compiler</a> handles the language subset and memory layout needed by the watch. Its parser expects specific packages. It lacks a general runtime and the upstream compiler’s full ownership and effect checks. For another device, start by studying the <a href="https://github.com/xberenguer/stopwatch-blood/blob/main/native/src/select.blood">instruction selector</a> and <a href="https://github.com/xberenguer/stopwatch-blood/blob/main/native/src/encode.blood">byte encoder</a>.</p>
+<h2 id="verification">How can I check the mapping?</h2>
+<p>Use the <a href="https://github.com/xberenguer/stopwatch-blood/blob/main/BUILD.md">pinned ARM64 Linux toolchain</a> with the <a href="https://github.com/xberenguer/stopwatch-blood/tree/main">current source</a>. The verification command runs offline hardware simulations without writing to USB. The default setup fetches a reference checkout unless you supply a local copy.</p>
+<pre><code>./verify</code></pre>
+<p>The <a href="https://github.com/xberenguer/stopwatch-blood/tree/main/trace">trace check</a> compares 3,840 instructions across 68 functions, including the link back to each source line. A separate assembly pass checks the encoded bytes. <a href="https://github.com/xberenguer/stopwatch-blood/tree/main/testing">QEMU tests</a> cover the controls and renderer. Testing the physical panel and wake behavior requires a board.</p>
+<a class="next" href="/projects/waveshare/">See how the watch draws a frame →</a>
+<p class="links"><a href="/projects/#reuse">Reuse and credits</a></p>
+</article>
+</main>
+<footer><a href="/projects/">Project directory</a><a href="https://github.com/xberenguer/website/tree/main/projects">Page source ↗</a></footer>
+</body>
+</html>

@@ -1,0 +1,225 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <title>ESP32-S3, Rust, Blood and Raspberry Pi projects · xberenguer</title>
+    <meta name="description" content="Browse ESP32-S3 firmware, the Blood Xtensa compiler, Raspberry Pi tools and Wayland graphics. Jump to the source, test reports and hardware limits for each project.">
+    <link rel="canonical" href="https://xn--sg8hhb.ws/projects/">
+    <meta property="og:title" content="ESP32-S3, Rust, Blood and Raspberry Pi projects · xberenguer">
+    <meta property="og:description" content="Browse ESP32-S3 firmware, the Blood Xtensa compiler, Raspberry Pi tools and Wayland graphics. Jump to the source, test reports and hardware limits for each project.">
+    <meta property="og:type" content="website">
+    <meta property="og:url" content="https://xn--sg8hhb.ws/projects/">
+    <meta property="og:site_name" content="xberenguer">
+    <meta name="twitter:card" content="summary">
+    <meta name="theme-color" content="#141619">
+    <link rel="icon" type="image/svg+xml" href="/logos/01.svg">
+    <link rel="stylesheet" href="/projects/projects.css">
+    <script type="application/ld+json">{
+  "@context": "https://schema.org",
+  "url": "https://xn--sg8hhb.ws/projects/",
+  "name": "ESP32-S3, Rust, Blood and Raspberry Pi projects · xberenguer",
+  "description": "Browse ESP32-S3 firmware, the Blood Xtensa compiler, Raspberry Pi tools and Wayland graphics. Jump to the source, test reports and hardware limits for each project.",
+  "author": {
+    "@type": "Person",
+    "name": "xberenguer",
+    "url": "https://github.com/xberenguer"
+  },
+  "@type": "CollectionPage",
+  "mainEntity": {
+    "@type": "ItemList",
+    "numberOfItems": 15,
+    "itemListElement": [
+      {
+        "@type": "ListItem",
+        "position": 1,
+        "name": "Stopwatch in Rust",
+        "url": "https://github.com/xberenguer/stopwatch"
+      },
+      {
+        "@type": "ListItem",
+        "position": 2,
+        "name": "Stopwatch in Blood",
+        "url": "https://github.com/xberenguer/stopwatch-blood"
+      },
+      {
+        "@type": "ListItem",
+        "position": 3,
+        "name": "Blackjack Trainer in Rust",
+        "url": "https://github.com/xberenguer/blackjack-trainer"
+      },
+      {
+        "@type": "ListItem",
+        "position": 4,
+        "name": "Blackjack Trainer in Blood",
+        "url": "https://github.com/xberenguer/blackjack-trainer-blood"
+      },
+      {
+        "@type": "ListItem",
+        "position": 5,
+        "name": "StickS3 dual boot",
+        "url": "https://github.com/xberenguer/blackjack-phoenix-link"
+      },
+      {
+        "@type": "ListItem",
+        "position": 6,
+        "name": "Browser firmware flasher",
+        "url": "https://github.com/xberenguer/website"
+      },
+      {
+        "@type": "ListItem",
+        "position": 7,
+        "name": "Blood Lightning",
+        "url": "https://github.com/xberenguer/blood-lightning"
+      },
+      {
+        "@type": "ListItem",
+        "position": 8,
+        "name": "Scenic Flight",
+        "url": "https://github.com/xberenguer/scenic-flight"
+      },
+      {
+        "@type": "ListItem",
+        "position": 9,
+        "name": "Phoenix Link · Confucius Say",
+        "url": "https://github.com/xberenguer/phoenix-link-confucius-say"
+      },
+      {
+        "@type": "ListItem",
+        "position": 10,
+        "name": "Wanted Dead or a Wild",
+        "url": "https://github.com/xberenguer/wanted-dead-or-a-wild"
+      },
+      {
+        "@type": "ListItem",
+        "position": 11,
+        "name": "Video Poker",
+        "url": "https://github.com/xberenguer/videopoker"
+      },
+      {
+        "@type": "ListItem",
+        "position": 12,
+        "name": "GBA Image Builder",
+        "url": "https://github.com/xberenguer/seedsigner-gba-builder"
+      },
+      {
+        "@type": "ListItem",
+        "position": 13,
+        "name": "SeedSigner Dino",
+        "url": "https://github.com/xberenguer/seedsigner-dino"
+      },
+      {
+        "@type": "ListItem",
+        "position": 14,
+        "name": "SeedLocker",
+        "url": "https://github.com/xberenguer/SeedLocker"
+      },
+      {
+        "@type": "ListItem",
+        "position": 15,
+        "name": "Seeder Fork",
+        "url": "https://github.com/xberenguer/Seeder-Fork"
+      }
+    ]
+  }
+}</script>
+</head>
+<body>
+<header>
+  <a class="wordmark" href="/"><img src="/logos/01.svg" width="38" height="19" alt="">xberenguer</a>
+  <nav aria-label="Main"><a href="/projects/" aria-current="page">Projects</a><a href="https://github.com/xberenguer">GitHub ↗</a></nav>
+</header>
+<main>
+<div class="intro feature">
+  <div><span class="kicker">Project directory</span>
+    <h1>Code for small screens</h1>
+    <p>Start with a single display driver, compare two compilers or trace a working device from source to screen.</p>
+  </div>
+  <div class="screens"><img src="/flasher/images/previews/stopwatch-waveshare175c.webp" width="466" height="466" alt="Rust stopwatch on the round display"><img src="/flasher/images/previews/scenic-flight-waveshare175c.webp" width="466" height="466" alt="Scenic Flight on the same display"></div>
+</div>
+<div class="guides">
+  <a href="/projects/waveshare/"><span class="badge">01 / Display memory</span><span>A 466 × 466 display in 14,912 bytes</span></a>
+  <a href="/projects/blood-xtensa/"><span class="badge">02 / Compiler design</span><span>Two ESP32-S3 buttons in eight bytes</span></a>
+</div>
+<nav class="jump" aria-label="Sections"><a href="#esp32">ESP32-S3</a><a href="#graphics">Graphics</a><a href="#pi">Raspberry Pi</a><a href="#hardware">Hardware</a><a href="#reuse">Reuse</a></nav>
+<section class="catalog" id="esp32">
+<h2>Waveshare and StickS3</h2>
+<article class="project" id="repo-stopwatch">
+  <h3><a href="https://github.com/xberenguer/stopwatch">Stopwatch in Rust</a></h3>
+  <div><p>Drive a 466 × 466 CO5300 AMOLED display, read two buttons and manage sleep on the Waveshare ESP32-S3-Touch-AMOLED-1.75C. The standard USB app and direct-boot example have different installation layouts.</p><div class="links"><a href="https://github.com/xberenguer/stopwatch">Repository</a> <a href="https://github.com/xberenguer/stopwatch/blob/main/docs/waveshare.md">Pin map and display setup</a> <a href="https://github.com/xberenguer/stopwatch/tree/main/direct-boot">Direct boot</a></div></div>
+</article>
+<article class="project" id="repo-stopwatch-blood">
+  <h3><a href="https://github.com/xberenguer/stopwatch-blood">Stopwatch in Blood</a></h3>
+  <div><p>Trace a button press through a watch-specific Xtensa compiler. Inspect all 11,424 bytes of the direct-boot image and replay control and rendering tests in QEMU without a board.</p><div class="links"><a href="https://github.com/xberenguer/stopwatch-blood">Repository</a> <a href="https://github.com/xberenguer/stopwatch-blood/tree/main/docs/firmware">Firmware listing</a> <a href="https://github.com/xberenguer/stopwatch-blood/tree/main/testing">CPU tests</a></div></div>
+</article>
+<article class="project" id="repo-blackjack-trainer">
+  <h3><a href="https://github.com/xberenguer/blackjack-trainer">Blackjack Trainer in Rust</a></h3>
+  <div><p>See how one two-button game runs on a rectangular M5Stack StickS3, a round Waveshare 1.75C and the web. Practice Hi-Lo counting with virtual chips.</p><div class="links"><a href="https://github.com/xberenguer/blackjack-trainer">Repository</a> <a href="https://github.com/xberenguer/blackjack-trainer/blob/main/docs/BUILD.md">Build guide</a> <a href="https://github.com/xberenguer/blackjack-trainer/tree/main/browser">Browser port</a></div></div>
+</article>
+<article class="project" id="repo-blackjack-trainer-blood">
+  <h3><a href="https://github.com/xberenguer/blackjack-trainer-blood">Blackjack Trainer in Blood</a></h3>
+  <div><p>Compare the Blood port with the Rust trainer. Follow a test hand through the quiz and the strategy engine to see why the same hand can produce different count values.</p><div class="links"><a href="https://github.com/xberenguer/blackjack-trainer-blood">Repository</a> <a href="https://github.com/xberenguer/blackjack-trainer-blood/blob/main/docs/engineering.md">Count calculation</a> <a href="https://github.com/xberenguer/blackjack-trainer-blood/blob/main/docs/Toolchain.md">Toolchain</a></div></div>
+</article>
+<article class="project" id="repo-blackjack-phoenix-link">
+  <h3><a href="https://github.com/xberenguer/blackjack-phoenix-link">StickS3 dual boot</a></h3>
+  <div><p>See how a launcher selects between two games at startup and how the build checks the contents of a firmware bundle.</p><div class="links"><a href="https://github.com/xberenguer/blackjack-phoenix-link">Repository</a> <a href="https://github.com/xberenguer/blackjack-phoenix-link/tree/main/overlays">Source overlays</a> <a href="https://github.com/xberenguer/blackjack-phoenix-link/blob/main/INSTALL.md">Layout and installation</a></div></div>
+</article>
+<article class="project" id="repo-website">
+  <h3><a href="https://github.com/xberenguer/website">Browser firmware flasher</a></h3>
+  <div><p>Use Web Serial in a supported desktop browser to install an existing release. Check device compatibility, backup options and recovery steps before connecting hardware.</p><div class="links"><a href="https://github.com/xberenguer/website">Repository</a> <a href="/flasher/">Device list</a> <a href="https://github.com/xberenguer/website/blob/main/flasher/SIGNING.md">Release checks</a></div></div>
+</article>
+</section>
+<section class="catalog" id="graphics">
+<h2>Graphics and simulation</h2>
+<article class="project" id="repo-blood-lightning">
+  <h3><a href="https://github.com/xberenguer/blood-lightning">Blood Lightning</a></h3>
+  <div><p>Synchronize a Wayland ASCII storm with the laptop keyboard backlight under Linux. Trace frame timing and restoration with a simulated LED. The visual demo contains flashing light.</p><div class="links"><a href="https://github.com/xberenguer/blood-lightning">Repository</a> <a href="https://github.com/xberenguer/blood-lightning/blob/main/docs/engineering.md">Timing and tests</a> <a href="https://xberenguer.github.io/blood-lightning/">Visual guide</a></div></div>
+</article>
+<article class="project" id="repo-scenic-flight">
+  <h3><a href="https://github.com/xberenguer/scenic-flight">Scenic Flight</a></h3>
+  <div><p>Explore procedural terrain in a Rust flight simulator for the Waveshare round display and the browser. Follow a world seed through roads, airfields and cities.</p><div class="links"><a href="https://github.com/xberenguer/scenic-flight">Repository</a> <a href="https://github.com/xberenguer/scenic-flight/blob/main/docs/WORLD-GENERATION.md">World generation</a> <a href="https://xberenguer.github.io/scenic-flight/play.html">Fly in the browser</a></div></div>
+</article>
+<article class="project" id="repo-phoenix-link-confucius-say">
+  <h3><a href="https://github.com/xberenguer/phoenix-link-confucius-say">Phoenix Link · Confucius Say</a></h3>
+  <div><p>Compare the C++ renderer on a StickS3 and in a browser. The independent play-money simulation uses a local mathematical model.</p><div class="links"><a href="https://github.com/xberenguer/phoenix-link-confucius-say">Repository</a> <a href="https://github.com/xberenguer/phoenix-link-confucius-say/blob/main/docs/developer-reference.md">Developer guide</a> <a href="https://github.com/xberenguer/phoenix-link-confucius-say/blob/main/docs/testing.md">Testing</a></div></div>
+</article>
+<article class="project" id="repo-wanted-dead-or-a-wild">
+  <h3><a href="https://github.com/xberenguer/wanted-dead-or-a-wild">Wanted Dead or a Wild</a></h3>
+  <div><p>Compare desktop recordings of the Rust play-money simulation with the separate tests on a two-button Waveshare handheld.</p><div class="links"><a href="https://github.com/xberenguer/wanted-dead-or-a-wild">Repository</a> <a href="https://github.com/xberenguer/wanted-dead-or-a-wild/tree/main/docs/evidence/v0.2.30-device-install">Device checks</a> <a href="https://github.com/xberenguer/wanted-dead-or-a-wild/blob/main/docs/DISPLAY_VALIDATION.md">Display audit</a></div></div>
+</article>
+</section>
+<section class="catalog" id="pi">
+<h2>Raspberry Pi Zero</h2>
+<article class="project" id="repo-videopoker">
+  <h3><a href="https://github.com/xberenguer/videopoker">Video Poker</a></h3>
+  <div><p>Read the implementation of a Python best-hold calculator and practice trainer for a 320 × 240 ST7789 handheld with virtual credits.</p><div class="links"><a href="https://github.com/xberenguer/videopoker">Repository</a> <a href="https://github.com/xberenguer/videopoker/blob/main/docs/TECHNICAL.md">Build and validation</a></div></div>
+</article>
+<article class="project" id="repo-seedsigner-gba-builder">
+  <h3><a href="https://github.com/xberenguer/seedsigner-gba-builder">GBA Image Builder</a></h3>
+  <div><p>Assemble a microSD image in the browser using your own Game Boy Advance ROM and SeedSigner 0.8.7. Check screen compatibility first.</p><div class="links"><a href="https://github.com/xberenguer/seedsigner-gba-builder">Repository</a> <a href="https://github.com/xberenguer/seedsigner-gba-builder#hardware-scope">Screen profiles</a> <a href="https://xberenguer.github.io/seedsigner-gba-builder/">Browser tool</a></div></div>
+</article>
+<article class="project" id="repo-seedsigner-dino">
+  <h3><a href="https://github.com/xberenguer/seedsigner-dino">SeedSigner Dino</a></h3>
+  <div><p>Review an experimental startup overlay for SeedSigner 0.8.7. Compare the Regular and Plus display profiles and see which physical tests remain.</p><div class="links"><a href="https://github.com/xberenguer/seedsigner-dino">Repository</a> <a href="https://github.com/xberenguer/seedsigner-dino/blob/main/docs/hardware-testing.md">Hardware checklist</a> <a href="https://github.com/xberenguer/seedsigner-dino/blob/main/docs/reproducibility.md">Reproducibility</a></div></div>
+</article>
+</section>
+<section class="catalog" id="hardware">
+<h2>Hardware and fabrication</h2>
+<article class="project" id="repo-seedlocker">
+  <h3><a href="https://github.com/xberenguer/SeedLocker">SeedLocker</a></h3>
+  <div><p>Print a tamper-evident container with a bead-pattern lid or edit the parts in FreeCAD or Fusion 360. The project includes STL and 3MF files.</p><div class="links"><a href="https://github.com/xberenguer/SeedLocker">Repository</a> <a href="https://github.com/xberenguer/SeedLocker#files">CAD files</a> <a href="https://github.com/xberenguer/SeedLocker#printing">Printing notes</a></div></div>
+</article>
+<article class="project" id="repo-seeder-fork">
+  <h3><a href="https://github.com/xberenguer/Seeder-Fork">Seeder Fork</a></h3>
+  <div><p>Review the changes from BitMaker’s upstream project for M5Stack StickS3 and Waveshare AMOLED 1.75C. Includes board manuals and test vectors.</p><div class="links"><a href="https://github.com/xberenguer/Seeder-Fork">Repository</a> <a href="https://github.com/xberenguer/Seeder-Fork/blob/master/docs/fork-differences.md">Port differences</a> <a href="https://github.com/xberenguer/Seeder-Fork/blob/master/HARDWARE.md">Hardware</a></div></div>
+</article>
+</section>
+<section class="catalog" id="reuse">
+<h2>Using this work</h2>
+<p>My own original contributions are public domain wherever I control the rights. Take the part that helps you. Each repository’s licenses and credits still apply to the material they cover, including upstream projects, images, typefaces and sounds.</p>
+<p>Check the test notes for the exact board, version and build. A browser preview, an emulator run and a test on hardware answer different questions.</p>
+</section>
+</main>
+<footer><a href="/projects/">Project directory</a><a href="https://github.com/xberenguer/website/tree/main/projects">Page source ↗</a></footer>
+</body>
+</html>

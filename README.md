@@ -1,4 +1,17 @@
-https://🌠🌌.ws
+# xberenguer · Embedded projects and USB firmware flasher
+
+[🌠🌌.ws](https://xn--sg8hhb.ws/) hosts the [project directory](https://xn--sg8hhb.ws/projects/) and a [browser firmware flasher](https://xn--sg8hhb.ws/flasher/) for supported M5Stack StickS3 and Waveshare 1.75C builds.
+
+## Engineering guides
+
+- [How to draw a 466 × 466 AMOLED screen with a 14,912-byte buffer](https://xn--sg8hhb.ws/projects/waveshare/)
+- [How the Blood stopwatch compiler reads two ESP32-S3 buttons in eight bytes](https://xn--sg8hhb.ws/projects/blood-xtensa/)
+
+## Source and verification
+
+The [directory](projects/index.html) and guides use static HTML. The [sitemap](sitemap.xml) lists the live pages. See the [flasher documentation](flasher/README.md), [release verification](flasher/SIGNING.md) and [validation notes](flasher/VALIDATION.md) before working with the installer.
+
+## Logos
 
 [01.svg](logos/01.svg)&nbsp;&nbsp;&nbsp;[01.png](logos/01.png)<br>
 [02.svg](logos/02.svg)&nbsp;&nbsp;&nbsp;[02.png](logos/02.png)<br>

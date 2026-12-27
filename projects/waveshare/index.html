@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <title>Waveshare ESP32-S3 AMOLED rendering in 14,912 bytes · xberenguer</title>
+    <meta name="description" content="Use a 16-row RGB565 buffer on the Waveshare ESP32-S3-Touch-AMOLED-1.75C. Compare display memory, dirty rectangles and two direct-boot stopwatch builds.">
+    <link rel="canonical" href="https://xn--sg8hhb.ws/projects/waveshare/">
+    <meta property="og:title" content="Waveshare ESP32-S3 AMOLED rendering in 14,912 bytes · xberenguer">
+    <meta property="og:description" content="Use a 16-row RGB565 buffer on the Waveshare ESP32-S3-Touch-AMOLED-1.75C. Compare display memory, dirty rectangles and two direct-boot stopwatch builds.">
+    <meta property="og:type" content="article">
+    <meta property="og:url" content="https://xn--sg8hhb.ws/projects/waveshare/">
+    <meta property="og:site_name" content="xberenguer">
+    <meta name="twitter:card" content="summary">
+    <meta name="theme-color" content="#141619">
+    <link rel="icon" type="image/svg+xml" href="/logos/01.svg">
+    <link rel="stylesheet" href="/projects/projects.css">
+    <script type="application/ld+json">{
+  "@context": "https://schema.org",
+  "url": "https://xn--sg8hhb.ws/projects/waveshare/",
+  "name": "Waveshare ESP32-S3 AMOLED rendering in 14,912 bytes · xberenguer",
+  "description": "Use a 16-row RGB565 buffer on the Waveshare ESP32-S3-Touch-AMOLED-1.75C. Compare display memory, dirty rectangles and two direct-boot stopwatch builds.",
+  "author": {
+    "@type": "Person",
+    "name": "xberenguer",
+    "url": "https://github.com/xberenguer"
+  },
+  "@type": "TechArticle",
+  "headline": "How to draw a 466 × 466 screen with a 14,912-byte buffer",
+  "citation": [
+    "https://github.com/xberenguer/stopwatch/blob/main/docs/waveshare.md",
+    "https://github.com/xberenguer/stopwatch-blood/blob/main/docs/comparison.json",
+    "https://github.com/xberenguer/stopwatch-blood/tree/main/testing"
+  ]
+}</script>
+</head>
+<body>
+<header>
+  <a class="wordmark" href="/"><img src="/logos/01.svg" width="38" height="19" alt="">xberenguer</a>
+  <nav aria-label="Main"><a href="/projects/">Projects</a><a href="https://github.com/xberenguer">GitHub ↗</a></nav>
+</header>
+<main class="body">
+<article>
+<div class="intro">
+  <a class="kicker" href="/projects/">← Projects / Display memory</a>
+  <h1>How to draw a 466 × 466 screen with a 14,912-byte buffer</h1>
+  <p>The Waveshare ESP32-S3-Touch-AMOLED-1.75C can display a full stopwatch face without storing the entire picture at once. Draw 16 rows, send them to the CO5300 controller, then use the same memory for the next strip.</p>
+</div>
+<h2 id="memory">What do 16 rows save?</h2>
+<p>RGB565 uses two bytes per pixel. The original Rust stopwatch stores all 466 rows in external memory. The direct-boot Rust and Blood versions both keep room for 16 rows. The change saves <strong>419,400 bytes of pixel storage</strong>.</p>
+<figure class="chart">
+  <div><b>466 × 466 × 2</b><span>434,312 bytes</span></div><span class="bar full"></span>
+  <div><b>466 × 16 × 2</b><span>14,912 bytes</span></div><span class="bar" style="--pct:3.4335%"></span>
+  <figcaption>Pixel buffers at the same scale. The smaller buffer takes 3.43% of the original space.</figcaption>
+</figure>
+<p>This comparison covers one buffer. Both compact builds also expand 824 bytes of font data into 47,259 bytes of masks in RAM. Allow room for code, the stack, state and scratch space when budgeting a different device.</p>
+<h2 id="port">Where do I start on this board?</h2>
+<ol>
+  <li><strong>Verify the board suffix.</strong> On the 1.75C the panel reset line is GPIO1. GPIO2 controls touch reset. Check the <a href="https://github.com/xberenguer/stopwatch/blob/main/docs/waveshare.md#co5300-display-setup">pin map and initialization sequence</a> before borrowing a configuration from another display.</li>
+  <li><strong>Try the standard Rust driver first.</strong> Follow <a href="https://github.com/xberenguer/stopwatch/blob/main/firmware/src/panel.rs">the CO5300 transfers</a> and <a href="https://github.com/xberenguer/stopwatch/blob/main/src/render.rs">the rotation code</a>. With the buttons at the top, a face coordinate (x, y) maps to (465 − y, x) on the panel.</li>
+  <li><strong>Change one digit.</strong> Use <a href="https://github.com/xberenguer/stopwatch/blob/main/direct-boot/core.rs">the strip selector</a> to find the affected region. Compare the updated frame with a complete redraw. Check the last strip too. A height of 466 leaves two rows after 29 full strips.</li>
+</ol>
+<h2 id="replay">How much data changes on a tick?</h2>
+<p>In the <a href="https://github.com/xberenguer/stopwatch-blood/blob/main/testing/README.md#replay-one-digit-change">published replay</a>, the timer moves from 01:23.45 to 01:23.47. Only 926 pixels change color. The controller receives four rectangles of 102 × 16 pixels. That is 6,528 pixels, or 13,056 bytes before commands.</p>
+<p>Why send the extra pixels? The rectangles keep the transfer pattern simple. The <a href="https://github.com/xberenguer/stopwatch-blood/blob/main/testing/check.py">replay test</a> checks the whole resulting frame, so a stale pixel outside those rectangles still fails the test.</p>
+<h2 id="results">Which firmware did the tests use?</h2>
+<table><thead><tr><th scope="col">Build</th><th scope="col">Image bytes</th><th scope="col">Pixel buffer</th></tr></thead>
+<tbody>
+<tr><td><a href="https://github.com/xberenguer/stopwatch">Standard Rust</a></td><td>182,256</td><td>434,312 B</td></tr>
+<tr><td><a href="https://github.com/xberenguer/stopwatch/tree/main/direct-boot">Direct-boot Rust</a></td><td>9,952</td><td>14,912 B</td></tr>
+<tr><td><a href="https://github.com/xberenguer/stopwatch-blood">Direct-boot Blood</a></td><td>11,424</td><td>14,912 B</td></tr>
+</tbody></table>
+<p>The two direct-boot images use the same face and buffer size. The standard application uses a different boot arrangement. The <a href="https://github.com/xberenguer/stopwatch-blood/blob/main/docs/comparison.json">recorded image sizes</a> do not measure power, input latency or display speed.</p>
+<aside><p><strong>For installation, use the standard Rust app.</strong> The two direct-boot examples have a different flash layout. You can examine and test the renderer without connecting the watch. The <a href="https://github.com/xberenguer/stopwatch-blood/tree/main/testing/board">hardware notes</a> distinguish an installation from a display test run from RAM.</p></aside>
+<a class="next" href="/projects/blood-xtensa/">Next · Follow a GPIO read through the compiler →</a>
+<p class="links"><a href="/projects/#reuse">Reuse and credits</a></p>
+</article>
+</main>
+<footer><a href="/projects/">Project directory</a><a href="https://github.com/xberenguer/website/tree/main/projects">Page source ↗</a></footer>
+</body>
+</html>
